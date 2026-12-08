@@ -1,0 +1,425 @@
+<div align="center">
+
+<img src="./images/logo.png" width="112" height="112" alt="JingJie Perimeter IDS/IPS Logo" />
+
+# JingJie Perimeter IDS/IPS
+### 靖界 · 边界入侵检测与防御系统
+
+**Next-Generation Lightweight Commercial Perimeter IDS / IPS, Active Counter-AI Defense & Full-Traffic Forensics Platform**
+
+<p>
+  <a href="https://openips.fondness.com.cn">🏠 Website</a> &nbsp;|&nbsp;
+  <a href="#-features--live-console-preview">🖼️ Features &amp; Screenshots</a> &nbsp;|&nbsp;
+  <a href="#-5-minute-quick-start">🚀 Quick Start</a> &nbsp;|&nbsp;
+  <a href="#-access-urls--default-credentials">🔐 Credentials</a> &nbsp;|&nbsp;
+  <a href="#-editions--free-enterprise-trial">📦 Editions</a> &nbsp;|&nbsp;
+  <a href="./README_ZH.md">🇨🇳 中文版</a>
+</p>
+
+<p>
+  <img src="https://img.shields.io/badge/Platform-Linux%20amd64%20%7C%20arm64-007ec6?style=flat-square" alt="Platform" />
+  <img src="https://img.shields.io/badge/Memory-%3C%201%20GB%20RAM-2ea44f?style=flat-square" alt="Memory" />
+  <img src="https://img.shields.io/badge/Rules-95%2C730%2B%203D%20Catalog-6f42c1?style=flat-square" alt="Rules" />
+  <img src="https://img.shields.io/badge/Threat%20Intel-200K%2B%20O(1)%20IOC-d73a49?style=flat-square" alt="Threat Intel" />
+  <img src="https://img.shields.io/badge/Deploy-Online%20%2F%20Air--Gapped-0366d6?style=flat-square" alt="Deploy" />
+  <img src="https://img.shields.io/badge/Vendor-Beijing%20Qianyue%20Tech-1f6feb?style=flat-square" alt="Vendor" />
+</p>
+
+</div>
+
+---
+
+## 👋 Introduction
+
+**JingJie Perimeter IDS/IPS** (**靖界 · 边界入侵检测与防御系统**), built by **Beijing Qianyue Technology Co., Ltd.**, is a self-hosted, next-generation lightweight perimeter intrusion detection, active prevention, and full-traffic forensics platform.
+
+Eliminating bloated Elasticsearch / ELK stacks (which typically demand 16–32 GB of RAM), JingJie delivers a minimalist dual-container architecture powered by a **C/Rust high-speed data plane**, a **pure-Go deep control plane**, and a **hot/cold SQLite WAL storage engine** with **`< 1 GB` resident memory**.
+
+It protects enterprise perimeters, internal networks, and air-gapped environments against `SQLi`, `XSS`, `RCE`, `LFI`, `JNDI`, `SSRF`, `XXE`, `SSTI`, `WebShell`, `C2 Beaconing`, `DNS Tunneling`, `Bruteforce`, `Lateral Movement`, `Automated AI Pentest Agents`, and `Sensitive Data Exfiltration`.
+
+Supporting both `x86_64 (amd64)` and `ARM64 (aarch64)` Linux servers, VMs, and industrial security appliances, JingJie deploys in **5 minutes**—online or completely air-gapped.
+
+---
+
+## 💡 How It Works
+
+```mermaid
+flowchart LR
+    NET["Enterprise Perimeter / Core Switch<br/>Out-of-Band SPAN Mirror (IDS) or Dual-NIC Bridge (Inline IPS)"] --> ENG["High-Speed Data Plane Container<br/>95K+ Rules · 200K+ O(1) IOCs · 237+ DPI Apps · 18-Protocol Audit · file-store v2 · Ring PCAP"]
+    ENG -->|"Zero-Latency Stream Pipeline"| CTRL["Pure-Go Deep Control Plane Container<br/>Sub-ms Semantic Dual-Kernel (<0.1ms) · Enterprise NDR · DPI-DLP · Dual-Mode HTTPS Decryption · Counter-AI"]
+    CTRL --> DB["Hot/Cold SQLite WAL Engine<br/>Hot Config DB + Monthly Cold Log DB + O(1) Byte-Offset PCAP Index"]
+    CTRL --> UI["Web Security Console (:9443) & SOC Command Screen<br/>Real-Time Alerts · Kill Chain · 3-Tier PCAP Export · Compliance · Reports"]
+    CTRL --> SOAR["Active Defense & Integrations<br/>Inline DROP · Out-of-Band RST · Firewall / Cloud SG SOAR · SIEM Syslog"]
+```
+
+- **Zero-ELK Ultra-Light Footprint**: Runs smoothly under `< 1 GB` RAM with `< 10s` rule hot-reloads—no JVM tuning, no Elasticsearch cluster maintenance.
+- **Zero-Downtime Deployment Flexibility**: Smoothly switch between **Out-of-Band IDS** (zero business impact), **Dual-NIC Inline Transparent Bridge IPS** (first-packet hardware-style `DROP`), and **Single-NIC NFQUEUE** (`--queue-bypass`). Every configuration change is syntax-validated before reload with automatic rollback on error.
+- **Hardened Container Security**: Non-privileged runtime, non-root read-only control plane (`10001:10001`), `cap_drop: ALL`, and `tmpfs` memory-only commercial rule loading (zero plaintext commercial rules written to disk).
+
+---
+
+## 🖼️ Features & Live Console Preview
+
+All 15 screenshots below are captured directly from a live production **JingJie Perimeter IDS/IPS** console (`1440×900`), organized from **SOC Situational Awareness** through the **7 Core Threat & Forensics Engines**, **Advanced Defense Layers**, and **Compliance & Reporting**.
+
+### 1. SOC Command Center Big Screen
+A dark-mode cyber command dashboard engineered for SOC war rooms, exercise monitoring, and executive briefings. Powered by real-time WebSocket streaming, it unifies **external/internal attack-path topology arcs, overall security posture score, attack vector distribution, top targeted departments, Counter-AI defense stats**, and a **live threat ticker wall**.
+
+![JingJie SOC Command Center Big Screen](./images/02-bigscreen.png)
+
+---
+
+### 2. Situational Overview Dashboard
+Operational cockpit presenting engine health, active rule inventory, daily threat trends, **Stage-2 semantic false-positive noise reduction metrics**, and real-time throughput plus **Today / 3-Day / 7-Day / 30-Day** traffic analytics at a glance.
+
+![JingJie Dashboard Overview](./images/01-dashboard.png)
+
+---
+
+### 3. Real-Time Alert Center · 4-Stage Detection & Sub-ms Semantic Dual-Kernel
+Built to end traditional IDS alert fatigue and tell defenders not only *what attacked*, but *whether it succeeded*:
+- **Pure-Go Semantic Dual-Kernel (`< 0.1 ms`)**: Combines Libinjection dual-kernels with a custom lexical state machine. Automatically strips double URL, Unicode/Hex, HTML entity, and SQL inline comment obfuscation before validating real syntax for `SQLi`, `XSS`, `RCE`, `LFI`, `JNDI`, `SSRF`, `XXE`, and `SSTI`. Benign traffic is folded as **Suspected False Positive**; signature-evading payloads are caught independently by syntax analysis.
+- **Automated Attack Outcome Classification**: Correlates HTTP status codes, sensitive responses, risky file drops, and outbound callbacks to distinguish **🔴 Suspected Compromise**, **🟡 Attack Attempt**, and **🟢 Blocked**. Optional on-demand AI triage supports DeepSeek, Qwen, and private Ollama.
+- **Raw vs. Decoded Diff & Instant 3-Tier PCAP Export**: Side-by-side comparison of raw captured bytes vs. fully decoded exploit commands, with one-click PCAP download, blocking, and whitelisting.
+
+![Real-Time Alert Center & Semantic Verification Drawer](./images/03-alerts-semantic.png)
+
+---
+
+### 4. Attack Chain Investigation · Left-to-Right Kill Chain Timeline
+Automatically correlates fragmented alerts by attacker source into a visual left-to-right **MITRE ATT&CK Kill Chain timeline**, enriched with offline GeoIP attribution, composite risk scoring, and semantic-bypass indicators. Drill down into any node's raw payload, slice its PCAP, or ban the source across your perimeter in one click.
+
+![Attack Chain Investigation Kill Chain](./images/04-incidents-killchain.png)
+
+---
+
+### 5. Precision Traffic Forensics · Mini-Arkime O(1) Byte-Offset PCAP Slicing
+Eliminates slow full-disk PCAP scans with a pure-Go zero-latency ring-buffer capture engine and SQLite byte-offset indexing:
+- Search hundreds of thousands of packets and tens of thousands of bidirectional flows in milliseconds by **Source/Dest IP, Port, Protocol, Rule SID, or Time Range**.
+- Export three precision PCAP tiers via **`O(1)` `ReadAt` offset slicing**: *Full Bidirectional Session*, *Request + Response Pair*, or *Matched Payload Frame Only*.
+- Also includes **Drag-and-Drop Offline PCAP / PCAPNG Analysis** to generate instant security audit reports without a live mirror port.
+
+![Precision Traffic Forensics & O(1) PCAP Slicing](./images/11-traffic-forensics.png)
+
+---
+
+### 6. Application Protocol Identification (DPI) · 237+ Apps & Host Profiling
+Identifies **237+ open-source and commercial application protocols across 18 categories**—covering **LLMs/AI tools, IM & conferencing, DevOps/Git, Cloud/CDN, databases, cloud drives, media, and risky tunneling/mining tools**. Inspect network-wide protocol shares, top domains, and click any internal host for complete per-host web activity, bandwidth, and restored file visibility.
+
+![Application Protocol Identification DPI](./images/07-dpi-apps.png)
+
+---
+
+### 7. DPI Data Loss Prevention (DPI-DLP) · Full-Channel Exfiltration Control
+Unifies 220+ DPI channel classifiers, dual-mode HTTPS decryption, and restored file inspection (natively unpacking `.docx`, `.xlsx`, `.pptx`, `.sql`, and `.csv`):
+- Ships with **48 precision DLP rules** featuring **GB11643 national ID checksum validation, Luhn bank card verification**, phone numbers, cloud AK/SK credentials, private keys, database connection strings, and custom confidential keywords.
+- Prevents unauthorized leakage of source code, contracts, and PII via **public AI chatbots, personal cloud drives, code hosting platforms, or covert channels**, with automatic sample redaction and a built-in **live redaction test sandbox**.
+
+![DPI Data Loss Prevention Center](./images/08-dpi-dlp.png)
+
+---
+
+### 8. Traffic File Restoration & Malware Evidence Forensics
+Leveraging native `file-store v2`, automatically reconstructs files transferred over `HTTP`, `SMB`, `FTP`, and `SMTP`—including PHP/JSP WebShells, shell scripts, ELF/PE executables, and exported SQL/CSV/archive dumps. Automatically calculates **SHA-256 / MD5**, verifies real magic-byte file headers, classifies risk severity, and deduplicates stored evidence.
+
+![Traffic File Restoration & Forensics](./images/10-file-restoration.png)
+
+---
+
+### 9. Full-Protocol Audit Logs · 18 Protocol Categories with Single-Flow Slicing
+Captures rich structured metadata across **18 active protocol categories** to expose lateral movement and covert channels even when attackers use valid credentials—with structured field inspection and **single-flow `O(1)` PCAP slicing** on every log row:
+- **Network Sessions**: `HTTP`, `DNS`, `SSL / TLS` (SNI/JA3/Cert), `SSH`, `RDP`, `ICMP`
+- **C2 & Lateral Movement**: `SMB` (Commands/Shares), `LDAP`, `DCERPC`, `Kerberos`, `FTP`, `TELNET`, `SOCKS`
+- **Mail, Database & Infrastructure**: `SMTP / IMAP / POP3`, `MySQL / PostgreSQL / Redis / SQL`, `DHCP`, `QUIC / HTTP3`, `SNMP / SIP / NFS / TFTP`
+
+![Full-Protocol Audit Logs](./images/17-protocol-audit.png)
+
+---
+
+### 10. Rule Catalog & Whitelisting · 95,730+ 3D-Classified Rules & Policy Zones
+- Curated catalog of **95,730+ rules** (**7,801 Critical CVEs**, **11,978 APT**, **486 ICS/SCADA**, and **43,847 Commercial rules**) organized across 3D Asset / Threat / Vulnerability taxonomies.
+- One-click protection presets (**Balanced Recommended ~37K rules / Full Strict / High-Risk Active Drop**), **Policy Zones** (differentiated rules for DMZ, Dev, Bastion), URI-level whitelisting, and vulnerability-scanner maintenance windows.
+- Commercial rules are stored encrypted and loaded exclusively in an ephemeral `tmpfs` memory volume.
+
+![Rule Catalog & Whitelisting](./images/13-rules-catalog.png)
+
+---
+
+### 11. Threat Intelligence · 200K+ O(1) Hash IOCs & Crowd Defense
+- Aggregates **204,547+ multi-source IOCs** (malicious IPs, C2/phishing domains, URLs, malware hashes) compiled into an **`O(1)` in-memory hash dataset** for near-zero latency impact.
+- Supports scheduled daily cloud sync, offline air-gapped template imports, and an opt-in, privacy-redacted **Crowd Threat Intelligence** sharing network protected by multi-node anti-poisoning consensus.
+
+![Threat Intelligence Center](./images/14-threat-intel.png)
+
+---
+
+### 12. Dual-Mode HTTPS Decryption & Full-Plaintext Semantic Audit
+Eliminates encrypted blind spots while safeguarding private keys at rest with **AES-256-GCM encryption**:
+- **Inbound HTTPS Offload Gateway (`:9445`)**: Protects your own Web/API endpoints with zero client certificate installation.
+- **Outbound Enterprise Root CA Proxy (`:9446`)**: Inspects outbound encrypted enterprise traffic.
+- Decrypted requests and responses feed directly into **172 anti-evasion semantic rules** and the **DLP engine**, supporting out-of-band alerting or **real-time HTTP 403 blocking**, built-in CC rate limiting, credential masking, and one-click self-testing.
+
+![Dual-Mode HTTPS Decryption Audit Center](./images/09-https-decrypt.png)
+
+---
+
+### 13. Counter-AI Active Defense · Automated AI Pentest Detection & Deception
+Purpose-built to defend against autonomous LLM-driven penetration testing agents (PentestGPT / Claude / Codex / MCP Agents):
+- **5-Dimensional AI Behavioral Scoring**: Detects LLM think-execute cadence (2.5s–28s inference rhythm), Observe-Mutate error-driven payload adaptation, rapid cross-category probing, headless agent fingerprints, and API path enumeration.
+- **4 Compliant Perimeter Deception Defenses**: On dedicated decoy port (`:9088`), deploy **Token-Burning Tarpit Mazes** (slow-drip responses + synthetic Swagger/admin trees), **Defensive Prompt Guidance**, and **Canary Credential Attribution**—draining attacker token budgets while triggering automated firewall/SOAR bans.
+
+![Counter-AI Active Defense Center](./images/06-counter-ai.png)
+
+---
+
+### 14. MLPS 2.0 Compliance & Audit Evidence Center (GB/T 22239-2019 Level 3)
+- Automated scoring and evidence checks across **14 national compliance clauses**, complete with **One-Click Baseline Hardening** and **One-Click Compliance Evidence Report Export (HTML / PDF / Markdown)**.
+- Enforces true **Separation of Duties (3-Role RBAC)** (`admin`, `analyst`, `auditor` hard-enforced on the backend), strong password policies, login lockout, offline TOTP 2FA, management IP allowlisting, **180-day compliance log retention lock**, and real-time **SIEM Syslog (`CEF / RFC5424 / JSON`)** forwarding.
+
+![Compliance & Audit Evidence Center](./images/05-compliance.png)
+
+---
+
+### 15. Security Analytics & Sensor Health Reports
+Generate executive-ready organization-wide or **per-department security reports** alongside **sensor operational health reports** (throughput, packet drop rate, decoder stats, disk watermark). Supports scheduled automated delivery (Email / Feishu / DingTalk / WeCom) and one-click export in **PDF, HTML, Markdown, and Excel CSV**.
+
+![Analytics & Sensor Reports Center](./images/16-reports.png)
+
+---
+
+## 🚀 5-Minute Quick Start
+
+### 1. System & Hardware Requirements
+
+| Specification | Entry / Lab Test | Standard Production (Recommended) | High-Throughput / Multi-VLAN |
+| :--- | :--- | :--- | :--- |
+| **CPU / RAM** | `2 vCPU / 4 GB` | `4 vCPU / 8 GB` | `8+ vCPU / 16–32 GB` |
+| **Disk** | `≥ 64 GB SSD` | `256–512 GB SSD` | `512 GB–2 TB NVMe SSD` |
+| **Architectures** | `x86_64 (amd64)`, `aarch64 (arm64)` | Same | Same |
+| **Operating Systems** | Ubuntu 20.04+ / Debian 11+ / CentOS 7+/8+ / Rocky / AlmaLinux / Anolis / openEuler / Kylin / UOS | Same | Same |
+| **Container Runtime** | Docker `20.10+` & **Docker Compose v2** (`main.sh` installs automatically if missing) | Same | Same |
+
+> [!TIP]
+> For production deployments, allocate **at least 100 GB SSD** to accommodate log rotation, ring-buffer PCAP storage, and 180-day compliance retention.
+
+---
+
+### 2. Download the Offline Release Package
+
+Clone this repository (or download `main.sh` and `docker-compose.yml`), then download the matching architecture archive from **GitHub Releases** into the same directory:
+
+```text
+.
+├── main.sh                                # Fully automated one-click installer
+├── docker-compose.yml                     # Production dual-container Compose file
+├── jingjie-offline-v1.0.3-amd64.tar.gz    # For x86_64 / amd64 Linux hosts
+├── jingjie-offline-v1.0.3-arm64.tar.gz    # For ARM64 / aarch64 Linux hosts
+└── docker-offline/                        # (Optional) Offline Docker RPM/DEB packages for air-gapped hosts
+```
+
+---
+
+### 3. Option A: Fully Automated One-Click Deploy (Recommended)
+
+```bash
+chmod +x main.sh
+sudo ./main.sh
+```
+
+To deploy a specific offline package archive explicitly:
+
+```bash
+sudo ./main.sh jingjie-offline-v1.0.3-amd64.tar.gz
+```
+
+`main.sh` automatically executes 6 stages:
+1. Detects host CPU architecture (`amd64`/`arm64`) and ensures Docker & Compose v2 are installed and running;
+2. Validates the archive against tar path traversal / symlinks and unpacks into an isolated temp directory;
+3. Verifies `SHA256SUMS` integrity;
+4. Loads offline container images (`ips-suricata` & `ips-server`) and cleans up temp files;
+5. Checks port conflicts, generates a `0600`-permissioned `.env`, and preserves existing Compose project volumes on upgrades;
+6. Launches both containers and waits until both report `healthy`.
+
+---
+
+### 4. Option B: Fully Air-Gapped (No Internet) Deployment
+
+If the target server has no internet access and does not have Docker installed yet:
+1. Download the offline Docker `.rpm` or `.deb` packages (including `docker-compose-plugin`) on a matching online host;
+2. Place them inside `./docker-offline/` next to `main.sh`;
+3. Run `sudo ./main.sh`—the script automatically installs Docker offline and brings up JingJie with zero external network calls.
+
+---
+
+### 5. Option C: Manual Unpack or Pure Docker Compose
+
+```bash
+# Unpack archive & verify SHA-256 checksums
+tar -xzf jingjie-offline-v1.0.3-amd64.tar.gz
+cd jingjie-offline-v1.0.3-amd64
+sha256sum -c SHA256SUMS
+
+# Either run the bundled installer or load + compose directly
+sudo ./install.sh
+# OR:
+docker load -i images.tar.gz && docker compose up -d
+```
+
+---
+
+## 🔐 Access URLs & Default Credentials
+
+Once both containers are `healthy`, open your browser:
+
+| Service | Default URL | Notes |
+| :--- | :--- | :--- |
+| **HTTPS Console (Recommended)** | `https://<SERVER_IP>:9443` | Uses a self-signed cert on first boot; override with `OPENIPS_HTTPS_PORT` |
+| **HTTP Console (Fallback)** | `http://<SERVER_IP>:9080` | LAN quick-access port; override with `OPENIPS_PORT` |
+| **Counter-AI Decoy Port** | `http://<SERVER_IP>:9088` | Disabled by default; enable on demand in the console (`OPENIPS_DECOY_PORT`) |
+| **HTTPS Decryption Ports** | `https://<SERVER_IP>:9445` / `http://<SERVER_IP>:9446` | Inbound offload / Outbound enterprise CA proxy; disabled by default |
+
+### Built-in 3-Role RBAC Default Accounts
+
+JingJie ships with three pre-configured Separation-of-Duties accounts (also documented in `DEPLOY_README.txt` inside the offline tarball):
+
+| Role | Username | Default Password | Scope of Permissions |
+| :--- | :---: | :---: | :--- |
+| **System Admin (`admin`)** | `admin` | `OpenIPS@2026` | User & RBAC management, network/interface settings, backups, licensing, engine restarts |
+| **Security Admin (`analyst`)** | `secadmin` | `SecAdmin@2026` | Alert triage & response, rules, threat intel, DPI-DLP, HTTPS decryption, blocking & SOAR |
+| **Security Auditor (`auditor`)** | `auditor` | `Auditor@2026` | Global read-only inspection, security audit logs, compliance & analytics report export |
+
+> [!CAUTION]
+> **Security Notice**: Immediately change all three default passwords upon first login, enable **Offline TOTP 2FA** and **Management IP Allowlisting**, and **NEVER expose management ports `9443` / `9080` directly to the public internet**.
+
+---
+
+## 📦 Editions & Free Enterprise Trial
+
+All editions run on the exact same hardened offline container images. Out of the box, JingJie runs as the **forever-free Community Edition** and unlocks higher tiers instantly via a `.lic` license file:
+
+| Edition | Best For | Included Capabilities |
+| :--- | :--- | :--- |
+| **Community (Free Forever)** | Security researchers, labs, small perimeter monitoring | Out-of-band IDS, real-time alerts, 3-tier PCAP slicing, offline PCAP drag-and-drop analysis, custom rules & whitelisting, basic semantic check, hardware monitoring |
+| **Enterprise Trial (Free Promo)** 🔥 | **PoC evaluations, blue teams, partner demos** | **Unlocks ALL Enterprise platform features for free** (SOC Big Screen, Kill Chain, Precision PCAP Export, 237+ DPI, DPI-DLP, File Restoration, 18-Protocol Audit, Dual-Mode HTTPS Decryption, Counter-AI, Compliance Center, 3-Role RBAC, SIEM), paired with Community rule & intel feeds |
+| **Pro Edition** | Enterprise active defense & SOC operations | Unlocks daily cloud sync for **95K+ commercial rules** & **200K+ commercial threat intel**, Crowd Threat Intel, Inline Dual-NIC IPS blocking, SOAR firewall integration, scheduled department reports, AI triage |
+| **Enterprise Compliance / Appliance** | Government, healthcare, universities, air-gapped networks & OEM | Everything in Pro + **MLPS 2.0 Compliance Center, strict 3-Role RBAC, Enterprise NDR, Counter-AI Active Deception, air-gapped per-device encrypted `.pkg` updates, deep OEM white-labeling**, and hardware appliance delivery |
+
+> **Claim Your Free Full-Feature Enterprise Trial**: After deploying, export your device's encrypted `.req` fingerprint file from the **License & Updates** page and submit it on the [Official Portal](https://openips.fondness.com.cn) to receive a free **Enterprise Trial** license!
+
+---
+
+## ⚙️ Ports, Environment Variables & Network Modes
+
+### 1. Custom Ports & Environment Variables
+
+To override any default port during installation, pass environment variables with `sudo -E`:
+
+```bash
+OPENIPS_PORT=9081 OPENIPS_HTTPS_PORT=9444 sudo -E ./main.sh
+```
+
+| Variable | Default | Description |
+| :--- | :--- | :--- |
+| `OPENIPS_HTTPS_PORT` | `9443` | Host port for HTTPS Web Console |
+| `OPENIPS_PORT` | `9080` | Host port for HTTP Web Console |
+| `OPENIPS_DECOY_PORT` | `9088` | Host port for Counter-AI Deception Decoy |
+| `OPENIPS_TLS_INBOUND_PORT` | `9445` | Host port for Inbound HTTPS Offload Gateway |
+| `OPENIPS_TLS_OUTBOUND_PORT` | `9446` | Host port for Outbound Enterprise CA Proxy |
+| `SURICATA_MODE` | `ids` | Initial detection mode (`ids` out-of-band / `ips` inline) |
+| `SURICATA_INTERFACE` | *(auto-detect)* | Initial capture network interface (e.g. `eth0`, `ens192`) |
+| `OPENIPS_CLOUD_URL` | `https://openips.fondness.com.cn` | Cloud license & feed sync base URL (unused in air-gapped mode) |
+| `TZ` | `Asia/Shanghai` | Container timezone |
+
+### 2. Supported Network Deployment Modes
+
+| Mode | NIC Requirement | Network Risk | Typical Use Case |
+| :--- | :--- | :--- | :--- |
+| **Out-of-Band IDS** *(Default)* | 1 mirror NIC (switch SPAN / TAP) | **Zero downtime risk** | Core switch monitoring, compliance audit, zero-risk 7-day security assessment |
+| **Inline Transparent Bridge IPS** | 2 inline NICs (Port A ⇄ Port B) | Inline traffic path (hardware Bypass recommended) | DMZ enforcement, real-time first-packet blocking |
+| **Single-NIC NFQUEUE** | 1 NIC (`--queue-bypass`) | Auto-bypass on process exit | Existing Linux router / edge gateway hosts |
+
+---
+
+## 🛠️ Upgrades, Persistence & Daily Operations
+
+### 1. Volumes
+- `openips_data`: Persistent data volume storing configs, SQLite hot/cold DBs, logs, and active licenses (**preserved across restarts and upgrades**).
+- `openips_rules_mem`: `128 MB` ephemeral `tmpfs` memory volume for read-only isolated runtime rules (zero disk persistence).
+
+### 2. Seamless Version Upgrade
+Drop the newer `jingjie-offline-v1.0.x-<arch>.tar.gz` into the directory and re-run:
+```bash
+sudo ./main.sh
+```
+The script automatically detects the latest package, inherits the existing Compose project name, and **preserves all historical data, configurations, and active licenses**.
+
+### 3. Common Operations Cheat Sheet
+
+```bash
+# Check container health and status
+docker compose ps
+
+# Follow live logs
+docker compose logs -f
+
+# Inspect last 200 log lines of console or detection engine
+docker compose logs --tail=200 server
+docker compose logs --tail=200 suricata
+
+# Restart all services
+docker compose restart
+
+# Live CPU & memory usage
+docker stats openips-server openips-suricata
+
+# Stop containers while preserving all data & license
+docker compose down
+
+# Full uninstall including ALL persistent volumes (IRREVERSIBLE!)
+docker compose down -v
+```
+
+---
+
+## ❓ FAQ
+
+<details>
+<summary><b>1. Port conflict error when running sudo ./main.sh?</b></summary>
+
+Override the conflicting port(s) and preserve env vars with `sudo -E`:
+```bash
+OPENIPS_PORT=9081 OPENIPS_HTTPS_PORT=9444 sudo -E ./main.sh
+```
+</details>
+
+<details>
+<summary><b>2. Error: Docker Compose v2 plugin not found?</b></summary>
+
+JingJie requires Docker Compose v2 (`docker compose`, space-separated) and does not support legacy Python `docker-compose` v1. Install `docker-compose-plugin` (or `docker-compose-v2` on Ubuntu/Debian) and re-run `sudo ./main.sh`.
+</details>
+
+<details>
+<summary><b>3. How do I deploy on a completely air-gapped host without Docker?</b></summary>
+
+Download the matching OS Docker `.rpm` or `.deb` packages (including `docker-compose-plugin`) on an online machine, place them in `./docker-offline/`, and run `sudo ./main.sh`.
+</details>
+
+<details>
+<summary><b>4. How do I avoid losing data or licenses when upgrading?</b></summary>
+
+Never run `docker compose down -v` and do not change the Compose project name (`jingjie` by default). Simply place the new `.tar.gz` in the same folder and execute `sudo ./main.sh`.
+</details>
+
+<details>
+<summary><b>5. Does changing server hardware affect a commercial license?</b></summary>
+
+Commercial licenses are bound to host hardware fingerprints. Regular software upgrades and container restarts never invalidate a license; if you plan to migrate to a new physical server or motherboard, export a config backup from the console and contact official support for license migration.
+</details>
+
+---
+
+## 📄 License & Support
+
+- **Copyright**: © **Beijing Qianyue Technology Co., Ltd.** (JingJie Security). All rights reserved.
+- **Issues & Feedback**: Please open a GitHub **Issue** with your OS (`cat /etc/os-release`), architecture (`uname -m`), and `docker compose ps` output (remember to redact private IPs and credentials).
+- **Commercial Licensing, Partner & OEM Inquiries**: Contact Beijing Qianyue Technology via the [Official Portal](https://openips.fondness.com.cn).

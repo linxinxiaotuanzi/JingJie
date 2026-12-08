@@ -1,0 +1,18 @@
+# Large offline archives are distributed via GitHub Releases
+*.tar.gz
+*.tar
+*.pkg
+
+# Runtime generated & sensitive files
+.env
+.docker-compose.host-mounts.yml
+.unpack.*
+docker-offline/
+*.key
+*.pem
+*.lic
+*.req
+
+# OS junk
+.DS_Store
+Thumbs.db
