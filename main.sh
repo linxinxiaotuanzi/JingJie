@@ -36,7 +36,7 @@ validate_port "OPENIPS_HTTPS_PORT" "${HTTPS_PORT}"
 validate_port "OPENIPS_DECOY_PORT" "${DECOY_PORT}"
 validate_port "OPENIPS_TLS_INBOUND_PORT" "${TLS_IN_PORT}"
 validate_port "OPENIPS_TLS_OUTBOUND_PORT" "${TLS_OUT_PORT}"
-if [[ ! "${CLOUD_URL}" =~ ^https?://[A-Za-z0-9._:/-]+$ ]]; then
+if [[ ! "${CLOUD_URL}" =~ ^https?://[A-Za-z0-9][A-Za-z0-9._:-]+(/[A-Za-z0-9._/-]*)?$ ]] || [[ "${CLOUD_URL}" == *".."* ]]; then
   printf '\033[31m✗ 非法云端地址 OPENIPS_CLOUD_URL=%s\033[0m\n' "${CLOUD_URL}" >&2
   exit 1
 fi
@@ -241,24 +241,80 @@ SERVER_IMG=""
 echo "[2/6] 定位并解压离线交付包 (架构: ${ARCH})..."
 if [[ -n "${TARGET_TAR}" ]]; then
   PKG_BASE="$(basename "${TARGET_TAR}" .tar.gz)"
-  # 安全预检：解包前禁止绝对路径、.. 目录穿越以及软/硬链接，防止恶意压缩包以 root 提权写盘
-  if tar -tzf "${TARGET_TAR}" | grep -Eq '(^/|(^|/)\.\.(/|$))'; then
-    red "✗ 拒绝解压：离线包内包含非法绝对路径或目录穿越 (..)"
-    exit 1
-  fi
-  if tar -tvzf "${TARGET_TAR}" | grep -Eq '^[^-d]'; then
-    red "✗ 拒绝解压：离线包内包含不安全的特殊文件条目（仅允许普通文件与目录）"
-    exit 1
+  # 安全预检：解包前严禁绝对路径、.. 目录穿越、控制字符、软/硬链接及设备文件，防止恶意压缩包以 root 提权写盘
+  if command -v python3 >/dev/null 2>&1; then
+    if ! python3 - "${TARGET_TAR}" <<'PYEOF'
+import posixpath, sys, tarfile
+
+tar_path = sys.argv[1]
+try:
+    with tarfile.open(tar_path, "r:gz") as tf:
+        members = tf.getmembers()
+        if not members:
+            sys.stderr.write("empty archive\n")
+            sys.exit(1)
+        for m in members:
+            name = m.name
+            if not name or any(ord(c) < 32 or ord(c) == 127 for c in name):
+                sys.stderr.write(f"unsafe control char in member name: {name!r}\n")
+                sys.exit(1)
+            if name.startswith("/") or name.startswith("\\"):
+                sys.stderr.write(f"absolute path rejected: {name}\n")
+                sys.exit(1)
+            parts = name.replace("\\", "/").split("/")
+            if ".." in parts:
+                sys.stderr.write(f"path traversal rejected: {name}\n")
+                sys.exit(1)
+            norm = posixpath.normpath(name.replace("\\", "/"))
+            if norm.startswith("..") or norm.startswith("/"):
+                sys.stderr.write(f"normalized traversal rejected: {name}\n")
+                sys.exit(1)
+            if not (m.isreg() or m.isdir()):
+                sys.stderr.write(f"non-regular/non-dir entry rejected: {name} (type={m.type!r})\n")
+                sys.exit(1)
+except Exception as exc:
+    sys.stderr.write(f"archive inspection failed: {exc}\n")
+    sys.exit(1)
+PYEOF
+    then
+      red "✗ 拒绝解压：离线包未通过安全完整性与防路径穿越预检（禁止绝对路径、..、链接或特殊文件）"
+      exit 1
+    fi
+  else
+    TAR_LIST="$(tar -tzf "${TARGET_TAR}")" || {
+      red "✗ 离线包损坏或无法读取：${TARGET_TAR}"
+      exit 1
+    }
+    if printf '%s\n' "${TAR_LIST}" | grep -Eq '(^/|(^|/)\.\.(/|$))'; then
+      red "✗ 拒绝解压：离线包内包含非法绝对路径或目录穿越 (..)"
+      exit 1
+    fi
+    TAR_VLIST="$(tar -tvzf "${TARGET_TAR}")" || {
+      red "✗ 离线包条目清单校验失败：${TARGET_TAR}"
+      exit 1
+    }
+    if printf '%s\n' "${TAR_VLIST}" | grep -Eq '^[^-d]'; then
+      red "✗ 拒绝解压：离线包内包含不安全的特殊文件条目（仅允许普通文件与目录）"
+      exit 1
+    fi
   fi
   UNPACK_ROOT="$(mktemp -d "${DIR}/.unpack.XXXXXX")"
+  chmod 700 "${UNPACK_ROOT}"
   trap 'rm -rf "${UNPACK_ROOT}"' EXIT
   echo "  -> 发现离线包: $(basename "${TARGET_TAR}")，正在安全解压..."
   tar --no-same-owner --no-same-permissions -xzf "${TARGET_TAR}" -C "${UNPACK_ROOT}"
   if [[ -d "${UNPACK_ROOT}/${PKG_BASE}" ]]; then
     UNPACK_DIR="${UNPACK_ROOT}/${PKG_BASE}"
   else
-    # 兼容归档内顶层目录名与文件名不一致的情况
-    UNPACK_DIR="$(find "${UNPACK_ROOT}" -mindepth 1 -maxdepth 1 -type d | head -n 1)"
+    # 兼容归档内顶层目录名与文件名不一致的情况；若无顶层子目录则回退至 UNPACK_ROOT（绝不留空导致读取根路径 /）
+    UNPACK_DIR="$(find "${UNPACK_ROOT}" -mindepth 1 -maxdepth 1 -type d | head -n 1 || true)"
+    if [[ -z "${UNPACK_DIR}" ]]; then
+      UNPACK_DIR="${UNPACK_ROOT}"
+    fi
+  fi
+  if [[ -z "${UNPACK_DIR}" || ! -d "${UNPACK_DIR}" || "${UNPACK_DIR}" != "${UNPACK_ROOT}"* ]]; then
+    red "✗ 离线包解压目录异常，已中止部署"
+    exit 1
   fi
   green "✓ 解压完成: ${UNPACK_DIR}"
 
@@ -350,10 +406,9 @@ if [[ -n "${SURICATA_IMG}" && -n "${SERVER_IMG}" ]]; then
     red "✗ 检测到非法镜像标签：SURICATA_IMAGE=${SURICATA_IMG}, SERVER_IMAGE=${SERVER_IMG}"
     exit 1
   fi
-  rm -f "${DIR}/.env"
-  (
-    umask 077
-    cat > "${DIR}/.env" <<EOF
+  TMP_ENV="$(mktemp "${DIR}/.env.XXXXXX")"
+  chmod 600 "${TMP_ENV}"
+  cat > "${TMP_ENV}" <<EOF
 # 由 main.sh 自动生成，记录当前运行的离线镜像版本与端口配置
 SURICATA_IMAGE=${SURICATA_IMG}
 SERVER_IMAGE=${SERVER_IMG}
@@ -364,8 +419,7 @@ OPENIPS_TLS_INBOUND_PORT=${TLS_IN_PORT}
 OPENIPS_TLS_OUTBOUND_PORT=${TLS_OUT_PORT}
 OPENIPS_CLOUD_URL=${CLOUD_URL}
 EOF
-  )
-  chmod 600 "${DIR}/.env"
+  mv -f "${TMP_ENV}" "${DIR}/.env"
 fi
 
 # ------------------------------------------------------------------------------
@@ -400,16 +454,15 @@ COMPOSE_ARGS=(-p "${PROJECT_NAME}" -f "${DIR}/docker-compose.yml")
 # 仅在无 DMI 主板的特殊环境（且存在 /etc/machine-id）时按需叠加 /host/machine-id 兜底
 if [[ "${OS_NAME}" == "Linux" && ! -r /sys/class/dmi/id/product_uuid && ! -r /sys/class/dmi/id/board_serial && ! -r /sys/firmware/devicetree/base/serial-number && -f /etc/machine-id ]]; then
   TMP_OVERRIDE="${DIR}/.docker-compose.host-mounts.yml"
-  rm -f "${TMP_OVERRIDE}"
-  (
-    umask 077
-    cat > "${TMP_OVERRIDE}" <<'EOF'
+  TMP_OVERRIDE_STAGE="$(mktemp "${DIR}/.docker-compose.host-mounts.XXXXXX")"
+  chmod 600 "${TMP_OVERRIDE_STAGE}"
+  cat > "${TMP_OVERRIDE_STAGE}" <<'EOF'
 services:
   suricata:
     volumes:
       - /etc/machine-id:/host/machine-id:ro
 EOF
-  )
+  mv -f "${TMP_OVERRIDE_STAGE}" "${TMP_OVERRIDE}"
   COMPOSE_ARGS+=(-f "${TMP_OVERRIDE}")
 else
   rm -f "${DIR}/.docker-compose.host-mounts.yml"

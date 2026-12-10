@@ -9,18 +9,20 @@
 
 <p>
   <a href="https://openips.fondness.com.cn">🏠 官方门户</a> &nbsp;|&nbsp;
-  <a href="#-全景功能与实机界面预览">🖼️ 功能与截图</a> &nbsp;|&nbsp;
+  <a href="https://openips.fondness.com.cn/docs">📖 帮助文档</a> &nbsp;|&nbsp;
+  <a href="https://openips.fondness.com.cn/cloud">☁️ 靖界安全云</a> &nbsp;|&nbsp;
+  <a href="#-v110-核心更新亮点">✨ v1.1.0 更新</a> &nbsp;|&nbsp;
   <a href="#-5-分钟快速部署">🚀 快速部署</a> &nbsp;|&nbsp;
-  <a href="#-访问地址与初始默认账号">🔐 默认账号</a> &nbsp;|&nbsp;
   <a href="#-四大版本梯队对比">📦 版本对比</a> &nbsp;|&nbsp;
   <a href="./README.md">🇺🇸 English</a>
 </p>
 
 <p>
+  <img src="https://img.shields.io/badge/Version-v1.1.0-059669?style=flat-square" alt="Version" />
   <img src="https://img.shields.io/badge/Platform-Linux%20amd64%20%7C%20arm64-007ec6?style=flat-square" alt="Platform" />
   <img src="https://img.shields.io/badge/Memory-%3C%201%20GB%20RAM-2ea44f?style=flat-square" alt="Memory" />
   <img src="https://img.shields.io/badge/Rules-95%2C730%2B%203D%20Catalog-6f42c1?style=flat-square" alt="Rules" />
-  <img src="https://img.shields.io/badge/Threat%20Intel-200K%2B%20O(1)%20IOC-d73a49?style=flat-square" alt="Threat Intel" />
+  <img src="https://img.shields.io/badge/Threat%20Intel-324K%2B%20O(1)%20IOC-d73a49?style=flat-square" alt="Threat Intel" />
   <img src="https://img.shields.io/badge/Deploy-Online%20%2F%20Air--Gapped-0366d6?style=flat-square" alt="Deploy" />
   <img src="https://img.shields.io/badge/Vendor-%E5%8C%97%E4%BA%AC%E6%BD%9C%E6%9C%88%E7%A7%91%E6%8A%80-1f6feb?style=flat-square" alt="Vendor" />
 </p>
@@ -36,6 +38,15 @@
 系统彻底摒弃臃肿的 Elasticsearch / ELK 集群，以 **「C/Rust 高速数据面 + 纯 Go 深度控制面 + 自研 SQLite WAL 冷热分库」** 极简双容器形态，将常驻内存压至 **`< 1 GB`**，全面覆盖 `SQLi`、`XSS`、`RCE`、`LFI`、`JNDI`、`SSRF`、`XXE`、`SSTI`、`WebShell`、`C2 Beaconing`、`DNS Tunnel`、`Bruteforce`、`Lateral Movement`、`AI Pentest Agent`、`Sensitive Data Exfiltration` 等全栈网络攻击与数据泄露威胁。
 
 无论是百兆小微边界、千兆政企/医院/高校出口、纯断网专网，还是 2000 元级国产化信创工控硬件盒子（`x86_64` / `ARM64` 鲲鹏、飞腾、麒麟、统信 UOS），均可 **5 分钟开箱即用**。
+
+---
+
+## ✨ v1.1.0 核心更新亮点
+
+- **社区版诚意大升级（永久免费开放 3 大核心能力）**：正式向社区版免费全量开放 **流量文件还原与样本提取**、**应用协议深度识别（DPI）** 及 **SOC 态势指挥大屏（官方品牌标识）**，零门槛享旗舰级全流量可视化与态势大屏。
+- **靖界安全云 & 设备端一键在线激活**：上线 [靖界安全云授权商店](https://openips.fondness.com.cn/cloud) 与 [官方帮助文档中心](https://openips.fondness.com.cn/docs)；专业版 Pro 支持微信扫码付款 **7×24 全自动立即签发 `.lic`**，设备控制台新增 **「在线获取已签发授权」** 一键拉取与云端吊销快速心跳自检。
+- **商业规则热生效闭环与性能跃升**：修复引擎重启/模式切换/性能调优后的商业规则与临时 IOC 数据集自动重灌闭环；对 9.5 万规则聚合、32 万+ IOC 统计、资产匹配、样本目录扫描与态势大屏 WS 推送全面引入缓存/有界池/节流保护，杜绝高并发风暴卡顿与爆内存。
+- **全栈红队白盒安全深度加固**：覆盖 DLP 内置规则脱敏与默认最小权限、商业 `.pkg` 对社区/体验版硬隔离、授权有效期时区防偏移、IPv6 Zone-ID SSRF 防护、等保三权分立 RBAC 20 处隐藏读取收口、前端 7 处版本门控精准对齐、`main.sh` / `install.sh` 原子防符号链接与 `tarfile` 防路径穿越，以及容器 `tmpfs` `noexec,nosuid,nodev` 边界隔离。
 
 ---
 
@@ -143,8 +154,8 @@ flowchart LR
 
 ---
 
-### 11. 威胁情报库 · 20 万级 O(1) 哈希加速与全网协同联防
-- 内置并持续同步 **204,547 条**多源威胁情报（恶意 IP / C2 域名 / 恶意 URL / 样本 Hash），底层编译为 **O(1) 内存哈希数据集**热加载，几乎零吞吐损耗；
+### 11. 威胁情报库 · 32 万级 O(1) 哈希加速与全网协同联防
+- 内置并持续同步 **324,000+ 条**多源威胁情报（恶意 IP / C2 域名 / 恶意 URL / 样本 Hash），底层编译为 **O(1) 内存哈希数据集**热加载，几乎零吞吐损耗；
 - 支持每日定时自动同步、纯内网离线导入，以及 **隐私默认关闭、完全脱敏的「云端威胁情报协同联防（Crowd Threat Intel）」**，多节点共识防投毒反哺全网。
 
 ![威胁情报库](./images/14-threat-intel.png)
@@ -210,8 +221,8 @@ flowchart LR
 .
 ├── main.sh                                # 全自动一键部署脚本
 ├── docker-compose.yml                     # 生产级双容器编排文件
-├── jingjie-offline-v1.0.3-amd64.tar.gz    # x86_64 服务器下载此包
-├── jingjie-offline-v1.0.3-arm64.tar.gz    # ARM64（鲲鹏/飞腾等）服务器下载此包
+├── jingjie-offline-v1.1.0-amd64.tar.gz    # x86_64 服务器下载此包
+├── jingjie-offline-v1.1.0-arm64.tar.gz    # ARM64（鲲鹏/飞腾等）服务器下载此包
 └── docker-offline/                        # （可选）纯断网主机未装 Docker 时放置离线 rpm/deb 包
 ```
 
@@ -229,10 +240,10 @@ sudo ./main.sh
 如需显式指定某一个离线归档包：
 
 ```bash
-sudo ./main.sh jingjie-offline-v1.0.3-amd64.tar.gz
+sudo ./main.sh jingjie-offline-v1.1.0-amd64.tar.gz
 ```
 
-`main.sh` 将全自动完成 6 个步骤：**① 识别架构并确保 Docker/Compose v2 就绪 → ② 防路径穿越安全解压 → ③ 校验 `SHA256SUMS` → ④ 导入离线镜像 → ⑤ 端口冲突预检与生成 `0600` `.env` → ⑥ 拉起双容器并等待 `healthy` 就绪**。
+`main.sh` 将全自动完成 6 个步骤：**① 识别架构并确保 Docker/Compose v2 就绪 → ② 防路径穿越/防符号链接安全解压 → ③ 校验 `SHA256SUMS` → ④ 导入离线镜像 → ⑤ 端口冲突预检与原子生成 `0600` `.env` → ⑥ 拉起双容器并等待 `healthy` 就绪**。
 
 ---
 
@@ -249,8 +260,8 @@ sudo ./main.sh jingjie-offline-v1.0.3-amd64.tar.gz
 
 ```bash
 # 解压离线交付包并校验完整性
-tar -xzf jingjie-offline-v1.0.3-amd64.tar.gz
-cd jingjie-offline-v1.0.3-amd64
+tar -xzf jingjie-offline-v1.1.0-amd64.tar.gz
+cd jingjie-offline-v1.1.0-amd64
 sha256sum -c SHA256SUMS
 
 # 二选一：运行包内一键脚本，或手工 load + compose 启动
@@ -293,12 +304,12 @@ docker load -i images.tar.gz && docker compose up -d
 
 | 版本档位 | 适用定位 | 核心能力与权益 |
 | :--- | :--- | :--- |
-| **社区版（永久免费）** | 个人极客、安全研究、小微旁路监测 | 旁路 IDS、实时告警、单条三档 PCAP 精准切包、离线 PCAP 拖拽分析、自定义规则与一键加白、基础语义复核与硬件监控 |
-| **企业体验版（推广免费）** 🔥 | **PoC 评测、蓝队体验、渠道演示首选** | **免费解锁企业级全套核心功能**（指挥大屏、攻击链、精准流量导出、DPI 应用识别、DPI 防泄密、文件还原、18 类协议审计、双模 HTTPS 解密、AI 渗透对抗、等保 2.0 合规中心、真三权分立、SIEM 等），配套社区版规则/情报库 |
-| **专业版 Pro** | 企业实战防守、护网重保日常运营 | 解锁 **9.5 万级商业规则库**每日云端同步、**20 万级商业威胁情报**订阅、全网协同联防、串联双网卡 IPS 硬阻断、SOAR 防火墙联动、部门报表定时推送与 AI 研判 |
-| **企业合规版 / 硬件盒子** | 政企/医院/高校等保过审、纯断网专网、集成商 OEM | 包含专业版全部能力 + **等保 2.0 合规中心、真三权分立、企业级 NDR、AI 渗透反制、纯内网离线一机一密签名 `.pkg` 升级包、OEM 深度白标定制**，支持软硬一体安全盒子交付 |
+| **社区版（永久免费）** | 个人极客、安全研究、小微旁路监测 | 旁路 IDS、实时告警、**流量文件还原**、**应用协议识别（DPI）**、**SOC 态势指挥大屏（官方品牌标识）**、单条三档 PCAP 精准切包、离线 PCAP 拖拽分析、自定义规则与一键加白、基础语义复核 |
+| **企业体验版（推广免费 30 天）** 🔥 | **PoC 评测、蓝队体验、渠道演示首选** | **免费解锁企业级全套核心功能**（串联双网卡 IPS、攻击链、精准流量导出、DPI 防泄密、18 类协议审计、双模 HTTPS 解密、AI 渗透对抗、等保 2.0 合规中心、真三权分立、SIEM 等），配套社区版规则/情报库 |
+| **专业版 Pro** | 企业实战防守、护网重保日常运营 | 解锁 **9.5 万级商业规则库**每日按机加密同步、**32 万+ 商业威胁情报**订阅、全网协同联防、串联双网卡 IPS 硬阻断、精准流量切包、SOAR 联动、部门报表定时推送与 AI 研判；支持在 [靖界安全云](https://openips.fondness.com.cn/cloud) **微信扫码在线购买（3 个月起售 ¥1,500/季 · 年付 ¥4,999/年 · 可选 ¥1,200/年 1 对 1 远程响应与等保辅导）**，付款后 **7×24 自动立即签发 `.lic`** |
+| **企业合规版 / 硬件盒子** | 政企/医院/高校等保过审、纯断网专网、集成商 OEM | 包含专业版全部能力 + **等保 2.0 合规中心、真三权分立、企业级 NDR、AI 渗透反制、纯内网离线一机一密签名 `.pkg` 升级包、OEM 深度白标定制**；通过官网/安全云 **「采购咨询」** 定制报价，支持对公转账、正式合同与增值税专用发票 |
 
-> **限时免费申领企业体验版**：部署完成后，在控制台「商业授权与升级」导出本机加密 `.req` 硬件请求文件，前往 [官方门户](https://openips.fondness.com.cn) 提交即可免费领取全功能 **企业体验版** 授权！
+> **自助开通与一键在线激活**：部署完成后，在控制台「商业授权与升级」导出本机加密 `.req` 硬件请求文件，前往 [靖界安全云](https://openips.fondness.com.cn/cloud) 即可免费申领 **企业体验版** 或微信扫码购买 **专业版 Pro**；签发后联网设备点击 **「在线获取已签发授权」** 即可 1 秒自动激活（详细图文指引见 [官方帮助文档](https://openips.fondness.com.cn/docs)）。
 
 ---
 
@@ -341,7 +352,7 @@ OPENIPS_PORT=9081 OPENIPS_HTTPS_PORT=9444 sudo -E ./main.sh
 - `openips_rules_mem`：`128 MB` 纯内存 `tmpfs` 卷，仅用于运行态规则只读隔离加载，宿主机断电即焚。
 
 ### 2. 平滑升级至新版本
-将新版本离线包（如 `jingjie-offline-v1.0.x-<架构>.tar.gz`）放入本目录，直接重新执行：
+将新版本离线包（如 `jingjie-offline-v1.1.0-<架构>.tar.gz`）放入本目录，直接重新执行：
 ```bash
 sudo ./main.sh
 ```
@@ -415,5 +426,6 @@ OPENIPS_PORT=9081 OPENIPS_HTTPS_PORT=9444 sudo -E ./main.sh
 ## 📄 版权与联系支持
 
 - **出品厂商**：© **北京潜月科技有限公司**（JingJie Security）保留所有权利。
+- **官方帮助文档**：[https://openips.fondness.com.cn/docs](https://openips.fondness.com.cn/docs)（安装部署、旁路/串联接入、`.req` 激活与 FAQ 速查）
 - **问题反馈**：部署或使用问题欢迎在本仓库提交 **Issue**（请附 `cat /etc/os-release`、`uname -m` 与 `docker compose ps` 输出，并注意脱敏内网 IP 与凭据）。
-- **渠道代理 / 等保集成 / OEM 硬件盒子合作**：欢迎通过 [靖界官方门户](https://openips.fondness.com.cn) 联系北京潜月科技有限公司商务与技术支持团队。
+- **渠道代理 / 等保集成 / OEM 硬件盒子合作**：欢迎通过 [靖界官方门户](https://openips.fondness.com.cn) 点击「采购咨询」联系北京潜月科技有限公司商务与技术支持团队。

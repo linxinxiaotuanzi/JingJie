@@ -7,7 +7,7 @@
 name: jingjie
 services:
   suricata:
-    image: ${SURICATA_IMAGE:-ips-suricata:v1.0.3-amd64}
+    image: ${SURICATA_IMAGE:-ips-suricata:v1.1.0-amd64}
     pull_policy: never
     container_name: openips-suricata
     restart: unless-stopped
@@ -46,7 +46,7 @@ services:
       start_period: 25s
 
   server:
-    image: ${SERVER_IMAGE:-ips-server:v1.0.3-amd64}
+    image: ${SERVER_IMAGE:-ips-server:v1.1.0-amd64}
     pull_policy: never
     container_name: openips-server
     restart: unless-stopped
@@ -82,7 +82,7 @@ services:
       - OPENIPS_STATIC_DIR=/app/web
       - OPENIPS_CLOUD_URL=${OPENIPS_CLOUD_URL:-https://openips.fondness.com.cn}
     tmpfs:
-      - /tmp:rw,noexec,nosuid,size=64m,uid=10001,gid=10001
+      - /tmp:rw,noexec,nosuid,nodev,size=64m,uid=10001,gid=10001
     volumes:
       - openips_data:/data
       - openips_rules_mem:/run/openips-rules:ro
@@ -100,4 +100,4 @@ volumes:
     driver_opts:
       type: tmpfs
       device: tmpfs
-      o: "size=128m,mode=0750,uid=0,gid=10001"
+      o: "size=128m,mode=0750,uid=0,gid=10001,noexec,nosuid,nodev"

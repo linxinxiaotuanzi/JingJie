@@ -9,18 +9,20 @@
 
 <p>
   <a href="https://openips.fondness.com.cn">🏠 Website</a> &nbsp;|&nbsp;
-  <a href="#-features--live-console-preview">🖼️ Features &amp; Screenshots</a> &nbsp;|&nbsp;
+  <a href="https://openips.fondness.com.cn/docs">📖 Docs</a> &nbsp;|&nbsp;
+  <a href="https://openips.fondness.com.cn/cloud">☁️ JingJie Cloud</a> &nbsp;|&nbsp;
+  <a href="#-whats-new-in-v110">✨ v1.1.0</a> &nbsp;|&nbsp;
   <a href="#-5-minute-quick-start">🚀 Quick Start</a> &nbsp;|&nbsp;
-  <a href="#-access-urls--default-credentials">🔐 Credentials</a> &nbsp;|&nbsp;
   <a href="#-editions--free-enterprise-trial">📦 Editions</a> &nbsp;|&nbsp;
   <a href="./README_ZH.md">🇨🇳 中文版</a>
 </p>
 
 <p>
+  <img src="https://img.shields.io/badge/Version-v1.1.0-059669?style=flat-square" alt="Version" />
   <img src="https://img.shields.io/badge/Platform-Linux%20amd64%20%7C%20arm64-007ec6?style=flat-square" alt="Platform" />
   <img src="https://img.shields.io/badge/Memory-%3C%201%20GB%20RAM-2ea44f?style=flat-square" alt="Memory" />
   <img src="https://img.shields.io/badge/Rules-95%2C730%2B%203D%20Catalog-6f42c1?style=flat-square" alt="Rules" />
-  <img src="https://img.shields.io/badge/Threat%20Intel-200K%2B%20O(1)%20IOC-d73a49?style=flat-square" alt="Threat Intel" />
+  <img src="https://img.shields.io/badge/Threat%20Intel-324K%2B%20O(1)%20IOC-d73a49?style=flat-square" alt="Threat Intel" />
   <img src="https://img.shields.io/badge/Deploy-Online%20%2F%20Air--Gapped-0366d6?style=flat-square" alt="Deploy" />
   <img src="https://img.shields.io/badge/Vendor-Beijing%20Qianyue%20Tech-1f6feb?style=flat-square" alt="Vendor" />
 </p>
@@ -38,6 +40,15 @@ Eliminating bloated Elasticsearch / ELK stacks (which typically demand 16–32 G
 It protects enterprise perimeters, internal networks, and air-gapped environments against `SQLi`, `XSS`, `RCE`, `LFI`, `JNDI`, `SSRF`, `XXE`, `SSTI`, `WebShell`, `C2 Beaconing`, `DNS Tunneling`, `Bruteforce`, `Lateral Movement`, `Automated AI Pentest Agents`, and `Sensitive Data Exfiltration`.
 
 Supporting both `x86_64 (amd64)` and `ARM64 (aarch64)` Linux servers, VMs, and industrial security appliances, JingJie deploys in **5 minutes**—online or completely air-gapped.
+
+---
+
+## ✨ What's New in v1.1.0
+
+- **Major Community Edition Unlock (Free Forever)**: **Traffic File Restoration**, **Application Protocol Identification (DPI)**, and the **SOC Command Center Big Screen** (official branding) are now unlocked for all Community Edition deployments.
+- **JingJie Cloud Store & One-Click Online License Pull**: Launched the [JingJie Cloud Store](https://openips.fondness.com.cn/cloud) and [Official Help Docs](https://openips.fondness.com.cn/docs); Pro Edition supports self-service WeChat Pay with **24×7 automatic Ed25519 `.lic` issuance**, one-click **Pull Issued License** in the console, and rapid remote revocation heartbeats.
+- **Post-Restart Rule Auto-Rehydration & Performance Hardening**: Automatic commercial rule & IOC dataset rehydration after any engine restart/mode switch; TTL caching and bounded async worker pools across 95K+ rule facets, 324K+ IOC stats, asset matching, restored-file walks, and WebSocket BigScreen bursts.
+- **Full-Stack Red-Team Security Audit & Hardening**: Fail-closed DLP defaults & builtin pattern redaction, hard `.pkg` trial/community isolation, timezone-safe license expiration checks, IPv6 Zone-ID SSRF blocking, 3-Role RBAC & 4-tier feature-gate parity across backend/frontend, atomic symlink-safe installer scripts (`main.sh` / `install.sh`), and `noexec,nosuid,nodev` container `tmpfs` mounts.
 
 ---
 
@@ -145,8 +156,8 @@ Captures rich structured metadata across **18 active protocol categories** to ex
 
 ---
 
-### 11. Threat Intelligence · 200K+ O(1) Hash IOCs & Crowd Defense
-- Aggregates **204,547+ multi-source IOCs** (malicious IPs, C2/phishing domains, URLs, malware hashes) compiled into an **`O(1)` in-memory hash dataset** for near-zero latency impact.
+### 11. Threat Intelligence · 324K+ O(1) Hash IOCs & Crowd Defense
+- Aggregates **324,000+ multi-source IOCs** (malicious IPs, C2/phishing domains, URLs, malware hashes) compiled into an **`O(1)` in-memory hash dataset** for near-zero latency impact.
 - Supports scheduled daily cloud sync, offline air-gapped template imports, and an opt-in, privacy-redacted **Crowd Threat Intelligence** sharing network protected by multi-node anti-poisoning consensus.
 
 ![Threat Intelligence Center](./images/14-threat-intel.png)
@@ -212,8 +223,8 @@ Clone this repository (or download `main.sh` and `docker-compose.yml`), then dow
 .
 ├── main.sh                                # Fully automated one-click installer
 ├── docker-compose.yml                     # Production dual-container Compose file
-├── jingjie-offline-v1.0.3-amd64.tar.gz    # For x86_64 / amd64 Linux hosts
-├── jingjie-offline-v1.0.3-arm64.tar.gz    # For ARM64 / aarch64 Linux hosts
+├── jingjie-offline-v1.1.0-amd64.tar.gz    # For x86_64 / amd64 Linux hosts
+├── jingjie-offline-v1.1.0-arm64.tar.gz    # For ARM64 / aarch64 Linux hosts
 └── docker-offline/                        # (Optional) Offline Docker RPM/DEB packages for air-gapped hosts
 ```
 
@@ -229,15 +240,15 @@ sudo ./main.sh
 To deploy a specific offline package archive explicitly:
 
 ```bash
-sudo ./main.sh jingjie-offline-v1.0.3-amd64.tar.gz
+sudo ./main.sh jingjie-offline-v1.1.0-amd64.tar.gz
 ```
 
 `main.sh` automatically executes 6 stages:
 1. Detects host CPU architecture (`amd64`/`arm64`) and ensures Docker & Compose v2 are installed and running;
-2. Validates the archive against tar path traversal / symlinks and unpacks into an isolated temp directory;
+2. Validates the archive against tar path traversal / symlinks / control characters and unpacks into a `0700` isolated temp directory;
 3. Verifies `SHA256SUMS` integrity;
 4. Loads offline container images (`ips-suricata` & `ips-server`) and cleans up temp files;
-5. Checks port conflicts, generates a `0600`-permissioned `.env`, and preserves existing Compose project volumes on upgrades;
+5. Checks port conflicts, atomically generates a `0600`-permissioned `.env`, and preserves existing Compose project volumes on upgrades;
 6. Launches both containers and waits until both report `healthy`.
 
 ---
@@ -255,8 +266,8 @@ If the target server has no internet access and does not have Docker installed y
 
 ```bash
 # Unpack archive & verify SHA-256 checksums
-tar -xzf jingjie-offline-v1.0.3-amd64.tar.gz
-cd jingjie-offline-v1.0.3-amd64
+tar -xzf jingjie-offline-v1.1.0-amd64.tar.gz
+cd jingjie-offline-v1.1.0-amd64
 sha256sum -c SHA256SUMS
 
 # Either run the bundled installer or load + compose directly
@@ -299,12 +310,12 @@ All editions run on the exact same hardened offline container images. Out of the
 
 | Edition | Best For | Included Capabilities |
 | :--- | :--- | :--- |
-| **Community (Free Forever)** | Security researchers, labs, small perimeter monitoring | Out-of-band IDS, real-time alerts, 3-tier PCAP slicing, offline PCAP drag-and-drop analysis, custom rules & whitelisting, basic semantic check, hardware monitoring |
-| **Enterprise Trial (Free Promo)** 🔥 | **PoC evaluations, blue teams, partner demos** | **Unlocks ALL Enterprise platform features for free** (SOC Big Screen, Kill Chain, Precision PCAP Export, 237+ DPI, DPI-DLP, File Restoration, 18-Protocol Audit, Dual-Mode HTTPS Decryption, Counter-AI, Compliance Center, 3-Role RBAC, SIEM), paired with Community rule & intel feeds |
-| **Pro Edition** | Enterprise active defense & SOC operations | Unlocks daily cloud sync for **95K+ commercial rules** & **200K+ commercial threat intel**, Crowd Threat Intel, Inline Dual-NIC IPS blocking, SOAR firewall integration, scheduled department reports, AI triage |
-| **Enterprise Compliance / Appliance** | Government, healthcare, universities, air-gapped networks & OEM | Everything in Pro + **MLPS 2.0 Compliance Center, strict 3-Role RBAC, Enterprise NDR, Counter-AI Active Deception, air-gapped per-device encrypted `.pkg` updates, deep OEM white-labeling**, and hardware appliance delivery |
+| **Community (Free Forever)** | Security researchers, labs, small perimeter monitoring | Out-of-band IDS, real-time alerts, **Traffic File Restoration**, **Application Protocol Identification (DPI)**, **SOC Command Big Screen (Official Branding)**, 3-tier PCAP slicing, offline PCAP drag-and-drop analysis, custom rules & whitelisting, basic semantic check |
+| **Enterprise Trial (Free 30-Day Promo)** 🔥 | **PoC evaluations, blue teams, partner demos** | **Unlocks ALL Enterprise platform features for free** (Inline Dual-NIC IPS, Kill Chain, Precision PCAP Export, DPI-DLP, 18-Protocol Audit, Dual-Mode HTTPS Decryption, Counter-AI, Compliance Center, 3-Role RBAC, SIEM), paired with Community rule & intel feeds |
+| **Pro Edition** | Enterprise active defense & SOC operations | Unlocks daily per-device encrypted sync for **95K+ commercial rules** & **324K+ commercial threat intel**, Crowd Threat Intel, Inline Dual-NIC IPS blocking, Precision PCAP Export, SOAR firewall integration, scheduled department reports & AI triage; self-service purchase on [JingJie Cloud](https://openips.fondness.com.cn/cloud) (**¥1,500/quarter min · ¥4,999/year · optional ¥1,200/year 1-on-1 support**) with **24×7 automatic `.lic` issuance** |
+| **Enterprise Compliance / Appliance** | Government, healthcare, universities, air-gapped networks & OEM | Everything in Pro + **MLPS 2.0 Compliance Center, strict 3-Role RBAC, Enterprise NDR, Counter-AI Active Deception, air-gapped per-device encrypted `.pkg` updates, deep OEM white-labeling**, corporate contracts/invoices & hardware appliance delivery via **Procurement Consultation** |
 
-> **Claim Your Free Full-Feature Enterprise Trial**: After deploying, export your device's encrypted `.req` fingerprint file from the **License & Updates** page and submit it on the [Official Portal](https://openips.fondness.com.cn) to receive a free **Enterprise Trial** license!
+> **Self-Service Activation & One-Click Online Pull**: Export your host's encrypted `.req` hardware file from **License & Updates**, submit it on [JingJie Cloud](https://openips.fondness.com.cn/cloud) for a free **Enterprise Trial** or instant **Pro Edition** license, then click **Pull Issued License** in the console to activate automatically (see [Help Docs](https://openips.fondness.com.cn/docs)).
 
 ---
 
@@ -347,7 +358,7 @@ OPENIPS_PORT=9081 OPENIPS_HTTPS_PORT=9444 sudo -E ./main.sh
 - `openips_rules_mem`: `128 MB` ephemeral `tmpfs` memory volume for read-only isolated runtime rules (zero disk persistence).
 
 ### 2. Seamless Version Upgrade
-Drop the newer `jingjie-offline-v1.0.x-<arch>.tar.gz` into the directory and re-run:
+Drop the newer `jingjie-offline-v1.1.0-<arch>.tar.gz` into the directory and re-run:
 ```bash
 sudo ./main.sh
 ```
@@ -421,5 +432,6 @@ Commercial licenses are bound to host hardware fingerprints. Regular software up
 ## 📄 License & Support
 
 - **Copyright**: © **Beijing Qianyue Technology Co., Ltd.** (JingJie Security). All rights reserved.
+- **Official Documentation**: [https://openips.fondness.com.cn/docs](https://openips.fondness.com.cn/docs) (Deployment, IDS/IPS setup, `.req` licensing & FAQ)
 - **Issues & Feedback**: Please open a GitHub **Issue** with your OS (`cat /etc/os-release`), architecture (`uname -m`), and `docker compose ps` output (remember to redact private IPs and credentials).
-- **Commercial Licensing, Partner & OEM Inquiries**: Contact Beijing Qianyue Technology via the [Official Portal](https://openips.fondness.com.cn).
+- **Commercial Licensing, Partner & OEM Inquiries**: Submit a Procurement Consultation on the [Official Portal](https://openips.fondness.com.cn).
