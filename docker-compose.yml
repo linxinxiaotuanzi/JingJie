@@ -7,9 +7,9 @@
 name: jingjie
 services:
   suricata:
-    image: ${SURICATA_IMAGE:-ips-suricata:v1.1.0-amd64}
-    pull_policy: never
-    container_name: openips-suricata
+    image: ${ENGINE_IMAGE:-ccr.ccs.tencentyun.com/jingjie/jingjie-engine:v1.2.0}
+    pull_policy: ${PULL_POLICY:-missing}
+    container_name: jingjie-engine
     restart: unless-stopped
     privileged: false
     pids_limit: 512
@@ -46,9 +46,9 @@ services:
       start_period: 25s
 
   server:
-    image: ${SERVER_IMAGE:-ips-server:v1.1.0-amd64}
-    pull_policy: never
-    container_name: openips-server
+    image: ${SERVER_IMAGE:-ccr.ccs.tencentyun.com/jingjie/jingjie-server:v1.2.0}
+    pull_policy: ${PULL_POLICY:-missing}
+    container_name: jingjie-server
     restart: unless-stopped
     depends_on:
       suricata:

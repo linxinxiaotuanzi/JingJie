@@ -11,14 +11,14 @@
   <a href="https://openips.fondness.com.cn">🏠 官方门户</a> &nbsp;|&nbsp;
   <a href="https://openips.fondness.com.cn/docs">📖 帮助文档</a> &nbsp;|&nbsp;
   <a href="https://openips.fondness.com.cn/cloud">☁️ 靖界安全云</a> &nbsp;|&nbsp;
-  <a href="#-v110-核心更新亮点">✨ v1.1.0 更新</a> &nbsp;|&nbsp;
+  <a href="#-v120-核心更新亮点">✨ v1.2.0 更新</a> &nbsp;|&nbsp;
   <a href="#-5-分钟快速部署">🚀 快速部署</a> &nbsp;|&nbsp;
   <a href="#-四大版本梯队对比">📦 版本对比</a> &nbsp;|&nbsp;
   <a href="./README.md">🇺🇸 English</a>
 </p>
 
 <p>
-  <img src="https://img.shields.io/badge/Version-v1.1.0-059669?style=flat-square" alt="Version" />
+  <img src="https://img.shields.io/badge/Version-v1.2.0-059669?style=flat-square" alt="Version" />
   <img src="https://img.shields.io/badge/Platform-Linux%20amd64%20%7C%20arm64-007ec6?style=flat-square" alt="Platform" />
   <img src="https://img.shields.io/badge/Memory-%3C%201%20GB%20RAM-2ea44f?style=flat-square" alt="Memory" />
   <img src="https://img.shields.io/badge/Rules-95%2C730%2B%203D%20Catalog-6f42c1?style=flat-square" alt="Rules" />
@@ -41,12 +41,12 @@
 
 ---
 
-## ✨ v1.1.0 核心更新亮点
+## ✨ v1.2.0 核心更新亮点
 
-- **社区版诚意大升级（永久免费开放 3 大核心能力）**：正式向社区版免费全量开放 **流量文件还原与样本提取**、**应用协议深度识别（DPI）** 及 **SOC 态势指挥大屏（官方品牌标识）**，零门槛享旗舰级全流量可视化与态势大屏。
-- **靖界安全云 & 设备端一键在线激活**：上线 [靖界安全云授权商店](https://openips.fondness.com.cn/cloud) 与 [官方帮助文档中心](https://openips.fondness.com.cn/docs)；专业版 Pro 支持微信扫码付款 **7×24 全自动立即签发 `.lic`**，设备控制台新增 **「在线获取已签发授权」** 一键拉取与云端吊销快速心跳自检。
-- **商业规则热生效闭环与性能跃升**：修复引擎重启/模式切换/性能调优后的商业规则与临时 IOC 数据集自动重灌闭环；对 9.5 万规则聚合、32 万+ IOC 统计、资产匹配、样本目录扫描与态势大屏 WS 推送全面引入缓存/有界池/节流保护，杜绝高并发风暴卡顿与爆内存。
-- **全栈红队白盒安全深度加固**：覆盖 DLP 内置规则脱敏与默认最小权限、商业 `.pkg` 对社区/体验版硬隔离、授权有效期时区防偏移、IPv6 Zone-ID SSRF 防护、等保三权分立 RBAC 20 处隐藏读取收口、前端 7 处版本门控精准对齐、`main.sh` / `install.sh` 原子防符号链接与 `tarfile` 防路径穿越，以及容器 `tmpfs` `noexec,nosuid,nodev` 边界隔离。
+- **社区版再添两项高频实战能力（永久免费）**：正式向社区版免费开放 **AI 一键研判（自备 API Key / 本地 Ollama）** 与 **手动封禁/解封源 IP**，叠加已开放的 **流量文件还原**、**应用协议识别（DPI）** 与 **SOC 态势指挥大屏**，单机部署即可完成“发现 → 研判 → 处置”实战闭环。
+- **全链路 Ed25519 签名在线一键更新与 `main.sh` 交互运维**：支持在 Web 控制台「关于系统」一键检查并更新，或在宿主机执行 `sudo ./main.sh upgrade`；双架构官方镜像（`jingjie-server` / `jingjie-engine`）托管于腾讯云 TCR，全程强制 RFC 8032 Ed25519 数字签名验签与防降级校验，异常 30 秒自动回滚。
+- **全站 Apple HIG 视觉精修与高频表格筛选体验升级**：控制台与官网/安全云/帮助文档全面重构为 Apple HIG 现代安全视觉体系（保留曜石黑侧边栏与深色登录页），补齐实时告警、协议审计日志与流量文件还原的像素级列头下拉筛选与详情抽屉点击空白处自动关闭。
+- **匿名 E2EE 心跳与深度红队白盒安全加固**：新增默认隐私最小化的 X25519 + AES-256-GCM + Ed25519 匿名状态回链；完成覆盖宿主机、云端与双容器的红队白盒审计修复，涵盖宿主机更新守护防符号链接逃逸（`dir_fd` + `O_NOFOLLOW`）、NDR/Counter-AI 默认 Fail-Closed 门禁、受限 Pro 权益校验对齐、模块切换重启自动重灌规则、DLP 最严策略聚合、冷热库高频索引补齐与防爆盘自控加固。
 
 ---
 
@@ -221,8 +221,8 @@ flowchart LR
 .
 ├── main.sh                                # 全自动一键部署脚本
 ├── docker-compose.yml                     # 生产级双容器编排文件
-├── jingjie-offline-v1.1.0-amd64.tar.gz    # x86_64 服务器下载此包
-├── jingjie-offline-v1.1.0-arm64.tar.gz    # ARM64（鲲鹏/飞腾等）服务器下载此包
+├── jingjie-offline-v1.2.0-amd64.tar.gz    # x86_64 服务器下载此包
+├── jingjie-offline-v1.2.0-arm64.tar.gz    # ARM64（鲲鹏/飞腾等）服务器下载此包
 └── docker-offline/                        # （可选）纯断网主机未装 Docker 时放置离线 rpm/deb 包
 ```
 
@@ -240,7 +240,7 @@ sudo ./main.sh
 如需显式指定某一个离线归档包：
 
 ```bash
-sudo ./main.sh jingjie-offline-v1.1.0-amd64.tar.gz
+sudo ./main.sh jingjie-offline-v1.2.0-amd64.tar.gz
 ```
 
 `main.sh` 将全自动完成 6 个步骤：**① 识别架构并确保 Docker/Compose v2 就绪 → ② 防路径穿越/防符号链接安全解压 → ③ 校验 `SHA256SUMS` → ④ 导入离线镜像 → ⑤ 端口冲突预检与原子生成 `0600` `.env` → ⑥ 拉起双容器并等待 `healthy` 就绪**。
@@ -260,8 +260,8 @@ sudo ./main.sh jingjie-offline-v1.1.0-amd64.tar.gz
 
 ```bash
 # 解压离线交付包并校验完整性
-tar -xzf jingjie-offline-v1.1.0-amd64.tar.gz
-cd jingjie-offline-v1.1.0-amd64
+tar -xzf jingjie-offline-v1.2.0-amd64.tar.gz
+cd jingjie-offline-v1.2.0-amd64
 sha256sum -c SHA256SUMS
 
 # 二选一：运行包内一键脚本，或手工 load + compose 启动
@@ -304,7 +304,7 @@ docker load -i images.tar.gz && docker compose up -d
 
 | 版本档位 | 适用定位 | 核心能力与权益 |
 | :--- | :--- | :--- |
-| **社区版（永久免费）** | 个人极客、安全研究、小微旁路监测 | 旁路 IDS、实时告警、**流量文件还原**、**应用协议识别（DPI）**、**SOC 态势指挥大屏（官方品牌标识）**、单条三档 PCAP 精准切包、离线 PCAP 拖拽分析、自定义规则与一键加白、基础语义复核 |
+| **社区版（永久免费）** | 个人极客、安全研究、小微旁路监测 | 旁路 IDS、实时告警、**AI 一键研判（自备 Key / Ollama）**、**手动封禁/解封源 IP**、**流量文件还原**、**应用协议识别（DPI）**、**SOC 态势指挥大屏（官方品牌标识）**、单条三档 PCAP 精准切包、离线 PCAP 拖拽分析、自定义规则与一键加白、基础语义复核 |
 | **企业体验版（推广免费 30 天）** 🔥 | **PoC 评测、蓝队体验、渠道演示首选** | **免费解锁企业级全套核心功能**（串联双网卡 IPS、攻击链、精准流量导出、DPI 防泄密、18 类协议审计、双模 HTTPS 解密、AI 渗透对抗、等保 2.0 合规中心、真三权分立、SIEM 等），配套社区版规则/情报库 |
 | **专业版 Pro** | 企业实战防守、护网重保日常运营 | 解锁 **9.5 万级商业规则库**每日按机加密同步、**32 万+ 商业威胁情报**订阅、全网协同联防、串联双网卡 IPS 硬阻断、精准流量切包、SOAR 联动、部门报表定时推送与 AI 研判；支持在 [靖界安全云](https://openips.fondness.com.cn/cloud) **微信扫码在线购买（3 个月起售 ¥1,500/季 · 年付 ¥4,999/年 · 可选 ¥1,200/年 1 对 1 远程响应与等保辅导）**，付款后 **7×24 自动立即签发 `.lic`** |
 | **企业合规版 / 硬件盒子** | 政企/医院/高校等保过审、纯断网专网、集成商 OEM | 包含专业版全部能力 + **等保 2.0 合规中心、真三权分立、企业级 NDR、AI 渗透反制、纯内网离线一机一密签名 `.pkg` 升级包、OEM 深度白标定制**；通过官网/安全云 **「采购咨询」** 定制报价，支持对公转账、正式合同与增值税专用发票 |
@@ -351,12 +351,16 @@ OPENIPS_PORT=9081 OPENIPS_HTTPS_PORT=9444 sudo -E ./main.sh
 - `openips_data`：持久化业务数据卷（配置、SQLite 冷热库、归档日志与已激活授权），**升级或重启不会丢失**。
 - `openips_rules_mem`：`128 MB` 纯内存 `tmpfs` 卷，仅用于运行态规则只读隔离加载，宿主机断电即焚。
 
-### 2. 平滑升级至新版本
-将新版本离线包（如 `jingjie-offline-v1.1.0-<架构>.tar.gz`）放入本目录，直接重新执行：
+### 2. 平滑升级至新版本（支持在线与离线双模式）
+- **在线一键更新（推荐）**：在控制台「关于系统」点击在线更新，或在宿主机部署目录执行：
+```bash
+sudo ./main.sh upgrade
+```
+- **纯离线包升级**：将新版本离线包（如 `jingjie-offline-v1.2.0-<架构>.tar.gz`）放入本目录，直接重新执行：
 ```bash
 sudo ./main.sh
 ```
-脚本会自动识别最新版本并继承存量 Compose 项目名，**无缝保留全部历史数据、配置与已激活授权**。
+两种方式均强制校验 Ed25519 数字签名 / SHA-256 摘要，自动继承存量 Compose 项目名并**无缝保留全部历史数据、配置与已激活授权**（在线更新失败 30 秒自动回滚）。
 
 ### 3. 日常运维常用命令
 
@@ -375,7 +379,7 @@ docker compose logs --tail=200 suricata
 docker compose restart
 
 # 查看双容器实时 CPU 与内存占用
-docker stats openips-server openips-suricata
+docker stats jingjie-server jingjie-engine
 
 # 仅停止并移除容器（保留所有数据卷与授权）
 docker compose down
