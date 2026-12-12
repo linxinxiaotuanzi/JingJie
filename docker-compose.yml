@@ -7,7 +7,7 @@
 name: jingjie
 services:
   suricata:
-    image: ${ENGINE_IMAGE:-ccr.ccs.tencentyun.com/jingjie/jingjie-engine:v1.2.0}
+    image: ${ENGINE_IMAGE:-ccr.ccs.tencentyun.com/jingjie/jingjie-engine:v1.3.0}
     pull_policy: ${PULL_POLICY:-missing}
     container_name: jingjie-engine
     restart: unless-stopped
@@ -46,7 +46,7 @@ services:
       start_period: 25s
 
   server:
-    image: ${SERVER_IMAGE:-ccr.ccs.tencentyun.com/jingjie/jingjie-server:v1.2.0}
+    image: ${SERVER_IMAGE:-ccr.ccs.tencentyun.com/jingjie/jingjie-server:v1.3.0}
     pull_policy: ${PULL_POLICY:-missing}
     container_name: jingjie-server
     restart: unless-stopped
@@ -92,6 +92,39 @@ services:
       timeout: 5s
       retries: 3
       start_period: 15s
+
+  updater:
+    image: ${SERVER_IMAGE:-ccr.ccs.tencentyun.com/jingjie/jingjie-server:v1.3.0}
+    pull_policy: ${PULL_POLICY:-missing}
+    container_name: jingjie-updater
+    restart: unless-stopped
+    depends_on:
+      - server
+    user: "0:0"
+    read_only: true
+    privileged: false
+    pids_limit: 64
+    network_mode: "none"
+    cap_drop:
+      - ALL
+    cap_add:
+      - DAC_OVERRIDE
+      - CHOWN
+    security_opt:
+      - no-new-privileges:true
+    entrypoint: ["/jingjie-updater"]
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "2"
+    environment:
+      - TZ=${TZ:-Asia/Shanghai}
+      - OPENIPS_DATA_DIR=/data
+      - DOCKER_SOCKET=/var/run/docker.sock
+    volumes:
+      - openips_data:/data
+      - /var/run/docker.sock:/var/run/docker.sock
 
 volumes:
   openips_data:

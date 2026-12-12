@@ -11,14 +11,14 @@
   <a href="https://openips.fondness.com.cn">🏠 Website</a> &nbsp;|&nbsp;
   <a href="https://openips.fondness.com.cn/docs">📖 Docs</a> &nbsp;|&nbsp;
   <a href="https://openips.fondness.com.cn/cloud">☁️ JingJie Cloud</a> &nbsp;|&nbsp;
-  <a href="#-whats-new-in-v120">✨ v1.2.0</a> &nbsp;|&nbsp;
+  <a href="#-whats-new-in-v130">✨ v1.3.0</a> &nbsp;|&nbsp;
   <a href="#-5-minute-quick-start">🚀 Quick Start</a> &nbsp;|&nbsp;
   <a href="#-editions--free-enterprise-trial">📦 Editions</a> &nbsp;|&nbsp;
   <a href="./README_ZH.md">🇨🇳 中文版</a>
 </p>
 
 <p>
-  <img src="https://img.shields.io/badge/Version-v1.2.0-059669?style=flat-square" alt="Version" />
+  <img src="https://img.shields.io/badge/Version-v1.3.0-059669?style=flat-square" alt="Version" />
   <img src="https://img.shields.io/badge/Platform-Linux%20amd64%20%7C%20arm64-007ec6?style=flat-square" alt="Platform" />
   <img src="https://img.shields.io/badge/Memory-%3C%201%20GB%20RAM-2ea44f?style=flat-square" alt="Memory" />
   <img src="https://img.shields.io/badge/Rules-95%2C730%2B%203D%20Catalog-6f42c1?style=flat-square" alt="Rules" />
@@ -43,12 +43,12 @@ Supporting both `x86_64 (amd64)` and `ARM64 (aarch64)` Linux servers, VMs, and i
 
 ---
 
-## ✨ What's New in v1.2.0
+## ✨ What's New in v1.3.0
 
-- **Community Edition Expanded (Free Forever)**: **AI One-Click Triage** (bring your own LLM API key or private Ollama) and **Manual Source IP Block/Unblock** are now unlocked for all Community Edition deployments alongside **Traffic File Restoration**, **Application Protocol Identification (DPI)**, and the **SOC Command Center Big Screen**.
-- **Ed25519-Signed Online One-Click Updates & Interactive `main.sh`**: Update directly from the Web Console (**About System**) or run `sudo ./main.sh upgrade` on the host—backed by official Tencent Cloud TCR dual-arch images (`jingjie-server` / `jingjie-engine`), RFC 8032 Ed25519 manifest signature verification, anti-downgrade checks, and 30-second automatic rollback on failure.
-- **Full-Site Apple HIG Visual Redesign & Precision Table Filters**: Refined console, official portal, JingJie Cloud Store, and docs under Apple Human Interface Guidelines (preserving the obsidian dark sidebar and midnight login), plus pixel-aligned column filters on Real-Time Alerts, Protocol Audit Logs, and File Restoration, and click-outside drawer dismissal.
-- **End-to-End Encrypted Telemetry & Deep Red-Team Hardening**: Added opt-in anonymous X25519 + AES-256-GCM + Ed25519 telemetry heartbeats; completed a full-stack red-team audit fixing host updater symlink/TOCTOU isolation (`dir_fd` + `O_NOFOLLOW`), fail-closed NDR/Counter-AI startup gates, strict Pro feature parity, post-restart rule/IOC auto-rehydration, DLP most-restrictive action aggregation, hot/cold DB filter indexes, and anti-disk-exhaustion guards.
+- **Enterprise Multi-Probe Fleet Management & Scheduled Auto-Backup Rollback**: Manage multiple branch/IDC JingJie probes from a single control console with unified posture overview, one-click fleet-wide IP blocking, and remote signed upgrades; added automated daily/weekly encrypted configuration snapshots with SHA-256 verification and one-click rollback.
+- **Passive 10-Class Device Fingerprinting, Department Directory & Multi-Dept Policy Zones**: Zero-impact passive traffic fingerprinting automatically identifies `Windows`, `macOS`, `Linux`, `IP Cameras`, `OT/PLC`, `Printers`, `Network Gear`, `Databases`, and `Mobile` hosts (with manual override locks); added a dedicated Department Directory with `/24` one-click subnet assignment and multi-department Policy Zone binding.
+- **High-Efficiency SOC Triage & Ergonomics Overhaul**: Added filtered & selected **Real-Time Alerts CSV Export**, continuous **Prev/Next (`↑`/`↓`) alert drawer review**, hover 1-click actions with 5-second **Undo**, configurable block TTLs (`1h`/`24h`/`7d`/`Permanent`), one-click **Duty View** (`Open Critical/High Real Attacks`), global zero-overhead **IP Quick-Action Menu** (copy / cross-module drill-down / inline department tagging / block), Dashboard click-to-drilldown, URL Hash routing (back/forward & reload persistence), sidebar pinned favorites, and unified pagination with page-size memory across all list views.
+- **MLPS 2.0 Mandatory Password Rotation & Full-Stack Red-Team Hardening (41 Fixes)**: Hard-enforced `must_change_password` across backend API/WebSocket and frontend gate; hardened Fleet SSRF (`netguard`) & origin-rebinding token protection, atomic hot/cold DB migration, strict tri-separation rollback protection, restricted-Pro commercial pack isolation, CSV formula-injection defense, and fail-closed cross-platform `tar` pre-checks in `main.sh`.
 
 ---
 
@@ -223,8 +223,8 @@ Clone this repository (or download `main.sh` and `docker-compose.yml`), then dow
 .
 ├── main.sh                                # Fully automated one-click installer
 ├── docker-compose.yml                     # Production dual-container Compose file
-├── jingjie-offline-v1.2.0-amd64.tar.gz    # For x86_64 / amd64 Linux hosts
-├── jingjie-offline-v1.2.0-arm64.tar.gz    # For ARM64 / aarch64 Linux hosts
+├── jingjie-offline-v1.3.0-amd64.tar.gz    # For x86_64 / amd64 Linux hosts
+├── jingjie-offline-v1.3.0-arm64.tar.gz    # For ARM64 / aarch64 Linux hosts
 └── docker-offline/                        # (Optional) Offline Docker RPM/DEB packages for air-gapped hosts
 ```
 
@@ -240,7 +240,7 @@ sudo ./main.sh
 To deploy a specific offline package archive explicitly:
 
 ```bash
-sudo ./main.sh jingjie-offline-v1.2.0-amd64.tar.gz
+sudo ./main.sh jingjie-offline-v1.3.0-amd64.tar.gz
 ```
 
 `main.sh` automatically executes 6 stages:
@@ -266,8 +266,8 @@ If the target server has no internet access and does not have Docker installed y
 
 ```bash
 # Unpack archive & verify SHA-256 checksums
-tar -xzf jingjie-offline-v1.2.0-amd64.tar.gz
-cd jingjie-offline-v1.2.0-amd64
+tar -xzf jingjie-offline-v1.3.0-amd64.tar.gz
+cd jingjie-offline-v1.3.0-amd64
 sha256sum -c SHA256SUMS
 
 # Either run the bundled installer or load + compose directly
@@ -295,7 +295,7 @@ JingJie ships with three pre-configured Separation-of-Duties accounts (also docu
 
 | Role | Username | Default Password | Scope of Permissions |
 | :--- | :---: | :---: | :--- |
-| **System Admin (`admin`)** | `admin` | `OpenIPS@2026` | User & RBAC management, network/interface settings, backups, licensing, engine restarts |
+| **System Admin (`admin`)** | `admin` | `JingJie@2026` | User & RBAC management, network/interface settings, backups, licensing, engine restarts |
 | **Security Admin (`analyst`)** | `secadmin` | `SecAdmin@2026` | Alert triage & response, rules, threat intel, DPI-DLP, HTTPS decryption, blocking & SOAR |
 | **Security Auditor (`auditor`)** | `auditor` | `Auditor@2026` | Global read-only inspection, security audit logs, compliance & analytics report export |
 
@@ -362,7 +362,7 @@ OPENIPS_PORT=9081 OPENIPS_HTTPS_PORT=9444 sudo -E ./main.sh
 ```bash
 sudo ./main.sh upgrade
 ```
-- **Offline Archive Upgrade**: Drop the newer `jingjie-offline-v1.2.0-<arch>.tar.gz` into the directory and re-run:
+- **Offline Archive Upgrade**: Drop the newer `jingjie-offline-v1.3.0-<arch>.tar.gz` into the directory and re-run:
 ```bash
 sudo ./main.sh
 ```

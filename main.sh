@@ -62,6 +62,12 @@ esac
 
 COMPOSE_CMD=(docker compose)
 PROJECT_NAME=""
+_ACTIVE_UNPACK_ROOT=""
+_cleanup_unpack_root() {
+  if [[ -n "${_ACTIVE_UNPACK_ROOT:-}" && -d "${_ACTIVE_UNPACK_ROOT}" ]]; then
+    rm -rf "${_ACTIVE_UNPACK_ROOT}"
+  fi
+}
 
 detect_project_name() {
   PROJECT_NAME="${OPENIPS_PROJECT_NAME:-}"
@@ -408,8 +414,12 @@ check_port_available() {
 # ==============================================================================
 do_install_updater() {
   local quiet="${1:-0}"
+  if docker ps --format '{{.Names}}' 2>/dev/null | grep -qx 'jingjie-updater'; then
+    [[ "${quiet}" == "0" ]] && green "✓ 内置无网安全更新引擎 (jingjie-updater 容器) 运行中，Web 控制台可直接一键点击在线更新！"
+    return 0
+  fi
   if [[ "${OS_NAME}" != "Linux" ]]; then
-    [[ "${quiet}" == "0" ]] && amber "⚠ 当前系统为 ${OS_NAME}，systemd 后台守护仅适用于 Linux 生产宿主机；macOS 可直接使用 ./main.sh upgrade 一键更新。"
+    [[ "${quiet}" == "0" ]] && amber "⚠ 未检测到 jingjie-updater 容器；请先执行 ./main.sh upgrade 升级至最新版（内置跨平台更新引擎，无需 systemd）。"
     return 0
   fi
   if [[ "$(id -u)" -ne 0 ]] || ! command -v systemctl >/dev/null 2>&1; then
@@ -922,13 +932,17 @@ PYEOF
         exit 1
       fi
     else
-      # 无 python3 时的纯 Shell Fail-Closed 防路径穿越与防符号链接预检
-      local tar_list tar_line entry_type entry_path
+      # 无 python3 时的纯 Shell Fail-Closed 防路径穿越与防符号链接预检（兼容 GNU tar 与 BSD tar）
+      local tar_list tar_paths tar_line entry_type entry_path
       tar_list="$(tar -tvzf "${TARGET_TAR}" 2>/dev/null)" || {
         red "✗ 拒绝解压：离线包无法读取或已损坏"
         exit 1
       }
-      if [[ -z "${tar_list}" ]]; then
+      tar_paths="$(tar -tzf "${TARGET_TAR}" 2>/dev/null)" || {
+        red "✗ 拒绝解压：离线包路径列表无法读取或已损坏"
+        exit 1
+      }
+      if [[ -z "${tar_list}" || -z "${tar_paths}" ]]; then
         red "✗ 拒绝解压：离线包为空"
         exit 1
       fi
@@ -939,16 +953,19 @@ PYEOF
           red "✗ 拒绝解压：离线包包含非普通文件/目录条目（疑似符号链接或设备节点）"
           exit 1
         fi
-        entry_path="$(printf '%s\n' "${tar_line}" | awk '{for (i=6; i<=NF; i++) printf "%s%s", $i, (i<NF ? OFS : ""); printf "\n"}')"
-        if [[ -z "${entry_path}" || "${entry_path}" == /* || "${entry_path}" == \\* || "${entry_path}" == *".."* ]]; then
+      done <<< "${tar_list}"
+      while IFS= read -r entry_path; do
+        [[ -z "${entry_path}" ]] && continue
+        if [[ "${entry_path}" == /* || "${entry_path}" == \\* || "${entry_path}" == *"\\"* || "${entry_path}" == ".." || "${entry_path}" == "../"* || "${entry_path}" == *"/.." || "${entry_path}" == *"/../"* || "${entry_path}" =~ [[:cntrl:]] ]]; then
           red "✗ 拒绝解压：离线包包含非法绝对路径或路径穿越条目: ${entry_path}"
           exit 1
         fi
-      done <<< "${tar_list}"
+      done <<< "${tar_paths}"
     fi
     UNPACK_ROOT="$(mktemp -d "${DIR}/.unpack.XXXXXX")"
     chmod 700 "${UNPACK_ROOT}"
-    trap 'rm -rf "${UNPACK_ROOT}"' EXIT
+    _ACTIVE_UNPACK_ROOT="${UNPACK_ROOT}"
+    trap '_cleanup_unpack_root' EXIT
     echo "  -> 发现离线包: $(basename "${TARGET_TAR}")，正在安全解压..."
     tar --no-same-owner --no-same-permissions -xzf "${TARGET_TAR}" -C "${UNPACK_ROOT}"
     if [[ -d "${UNPACK_ROOT}/${PKG_BASE}" ]]; then
@@ -960,7 +977,18 @@ PYEOF
 
     if [[ -f "${UNPACK_DIR}/SHA256SUMS" ]]; then
       echo "[3/6] 校验离线包 SHA-256 完整性..."
-      (cd "${UNPACK_DIR}" && (sha256sum -c SHA256SUMS 2>/dev/null || shasum -a 256 -c SHA256SUMS))
+      if grep -Eq '(^|[[:space:]])(/|\.\./|.*/\.\./|.*/\.\.$)' "${UNPACK_DIR}/SHA256SUMS"; then
+        red "✗ 拒绝校验：SHA256SUMS 包含非法绝对路径或路径穿越条目"
+        exit 1
+      fi
+      if command -v sha256sum >/dev/null 2>&1; then
+        (cd "${UNPACK_DIR}" && sha256sum -c SHA256SUMS)
+      elif command -v shasum >/dev/null 2>&1; then
+        (cd "${UNPACK_DIR}" && shasum -a 256 -c SHA256SUMS)
+      else
+        red "✗ 宿主机缺少 sha256sum / shasum，无法校验离线包完整性"
+        exit 1
+      fi
       green "✓ SHA-256 完整性校验通过"
     else
       echo "[3/6] 跳过 SHA-256 校验"
@@ -979,7 +1007,8 @@ PYEOF
     ENGINE_IMG="$(printf '%s\n' "${LOAD_OUT}" | awk '/Loaded image:.*(jingjie-engine|ips-suricata):/ {print $NF; exit}' || true)"
     SERVER_IMG="$(printf '%s\n' "${LOAD_OUT}" | awk '/Loaded image:.*(jingjie-server|ips-server):/ {print $NF; exit}' || true)"
     PULL_POL="never"
-    rm -rf "${UNPACK_ROOT}"
+    _cleanup_unpack_root
+    _ACTIVE_UNPACK_ROOT=""
     trap - EXIT
     green "✓ 离线镜像导入完成：${ENGINE_IMG} & ${SERVER_IMG}"
   else
@@ -1071,15 +1100,17 @@ do_status() {
   echo "【2】资源实时占用："
   docker stats --no-stream --format "table {{.Name}}\t{{.CPUPerc}}\t{{.MemUsage}}\t{{.NetIO}}" jingjie-server jingjie-engine 2>/dev/null || true
   echo ""
-  echo "【3】控制台一键更新守护（jingjie-updater）："
-  if [[ "${OS_NAME}" == "Linux" ]] && command -v systemctl >/dev/null 2>&1; then
+  echo "【3】控制台一键更新引擎（jingjie-updater）："
+  if docker ps --format '{{.Names}}' 2>/dev/null | grep -qx 'jingjie-updater'; then
+    green "  ✓ jingjie-updater 安全侧车运行中（支持控制台直接点击一键更新，跨平台零依赖）"
+  elif [[ "${OS_NAME}" == "Linux" ]] && command -v systemctl >/dev/null 2>&1; then
     if systemctl is-active --quiet jingjie-updater.service; then
       green "  ✓ jingjie-updater.service 运行中（支持控制台直接点击一键更新）"
     else
-      amber "  ⚠ jingjie-updater.service 未运行（可在主菜单选 6 一键安装）"
+      amber "  ⚠ jingjie-updater 未运行（可执行 ./main.sh upgrade 或主菜单选 6 启用）"
     fi
   else
-    echo "  - 非 Linux systemd 环境（支持命令行 ./main.sh upgrade 一键更新）"
+    amber "  ⚠ jingjie-updater 未运行（执行 ./main.sh upgrade 升级后将自动启用内置更新引擎）"
   fi
   echo ""
   echo "【4】云端最新版本检查："
@@ -1150,8 +1181,26 @@ do_upgrade() {
     cat "${DIR}/.env" > "${prev_env}"
   fi
 
-  echo "[3/4] 平滑切换至 ${target_ver}（业务数据卷与授权证书 100% 保留）..."
-  write_env_file "${eng_img}" "${srv_img}" "missing"
+  echo "[3/4] 平滑切换至 ${target_ver}（业务数据卷、自定义端口配置与授权证书 100% 保留）..."
+  if [[ -f "${DIR}/.env" ]]; then
+    if ! validate_image_ref "${eng_img}" || ! validate_image_ref "${srv_img}"; then
+      red "✗ 检测到非法镜像名称：ENGINE_IMAGE=${eng_img}, SERVER_IMAGE=${srv_img}"
+      exit 1
+    fi
+    local tmp_upg_env
+    tmp_upg_env="$(mktemp "${DIR}/.env.upg.XXXXXX")"
+    chmod 600 "${tmp_upg_env}"
+    grep -Ev '^(ENGINE_IMAGE|SURICATA_IMAGE|SERVER_IMAGE|PULL_POLICY)=' "${DIR}/.env" > "${tmp_upg_env}" || true
+    {
+      echo "ENGINE_IMAGE=${eng_img}"
+      echo "SURICATA_IMAGE=${eng_img}"
+      echo "SERVER_IMAGE=${srv_img}"
+      echo "PULL_POLICY=missing"
+    } >> "${tmp_upg_env}"
+    mv -f "${tmp_upg_env}" "${DIR}/.env"
+  else
+    write_env_file "${eng_img}" "${srv_img}" "missing"
+  fi
   build_compose_args
   docker rm -f openips-server openips-suricata >/dev/null 2>&1 || true
   if ! "${COMPOSE_CMD[@]}" "${COMPOSE_ARGS[@]}" up -d --no-build; then

@@ -11,14 +11,14 @@
   <a href="https://openips.fondness.com.cn">🏠 官方门户</a> &nbsp;|&nbsp;
   <a href="https://openips.fondness.com.cn/docs">📖 帮助文档</a> &nbsp;|&nbsp;
   <a href="https://openips.fondness.com.cn/cloud">☁️ 靖界安全云</a> &nbsp;|&nbsp;
-  <a href="#-v120-核心更新亮点">✨ v1.2.0 更新</a> &nbsp;|&nbsp;
+  <a href="#-v130-核心更新亮点">✨ v1.3.0 更新</a> &nbsp;|&nbsp;
   <a href="#-5-分钟快速部署">🚀 快速部署</a> &nbsp;|&nbsp;
   <a href="#-四大版本梯队对比">📦 版本对比</a> &nbsp;|&nbsp;
   <a href="./README.md">🇺🇸 English</a>
 </p>
 
 <p>
-  <img src="https://img.shields.io/badge/Version-v1.2.0-059669?style=flat-square" alt="Version" />
+  <img src="https://img.shields.io/badge/Version-v1.3.0-059669?style=flat-square" alt="Version" />
   <img src="https://img.shields.io/badge/Platform-Linux%20amd64%20%7C%20arm64-007ec6?style=flat-square" alt="Platform" />
   <img src="https://img.shields.io/badge/Memory-%3C%201%20GB%20RAM-2ea44f?style=flat-square" alt="Memory" />
   <img src="https://img.shields.io/badge/Rules-95%2C730%2B%203D%20Catalog-6f42c1?style=flat-square" alt="Rules" />
@@ -41,12 +41,12 @@
 
 ---
 
-## ✨ v1.2.0 核心更新亮点
+## ✨ v1.3.0 核心更新亮点
 
-- **社区版再添两项高频实战能力（永久免费）**：正式向社区版免费开放 **AI 一键研判（自备 API Key / 本地 Ollama）** 与 **手动封禁/解封源 IP**，叠加已开放的 **流量文件还原**、**应用协议识别（DPI）** 与 **SOC 态势指挥大屏**，单机部署即可完成“发现 → 研判 → 处置”实战闭环。
-- **全链路 Ed25519 签名在线一键更新与 `main.sh` 交互运维**：支持在 Web 控制台「关于系统」一键检查并更新，或在宿主机执行 `sudo ./main.sh upgrade`；双架构官方镜像（`jingjie-server` / `jingjie-engine`）托管于腾讯云 TCR，全程强制 RFC 8032 Ed25519 数字签名验签与防降级校验，异常 30 秒自动回滚。
-- **全站 Apple HIG 视觉精修与高频表格筛选体验升级**：控制台与官网/安全云/帮助文档全面重构为 Apple HIG 现代安全视觉体系（保留曜石黑侧边栏与深色登录页），补齐实时告警、协议审计日志与流量文件还原的像素级列头下拉筛选与详情抽屉点击空白处自动关闭。
-- **匿名 E2EE 心跳与深度红队白盒安全加固**：新增默认隐私最小化的 X25519 + AES-256-GCM + Ed25519 匿名状态回链；完成覆盖宿主机、云端与双容器的红队白盒审计修复，涵盖宿主机更新守护防符号链接逃逸（`dir_fd` + `O_NOFOLLOW`）、NDR/Counter-AI 默认 Fail-Closed 门禁、受限 Pro 权益校验对齐、模块切换重启自动重灌规则、DLP 最严策略聚合、冷热库高频索引补齐与防爆盘自控加固。
+- **企业版多探针中心化轻管理（Fleet Management）与定时配置快照回滚**：支持 1 台主控统一纳管多分支/多机房靖界探针，聚合全局态势、一键全网联防封禁与批量远程签名升级；新增按天/按周自动加密配置快照与 SHA-256 完整性验签一键回滚。
+- **资产 10 类设备被动指纹识别、部门管理与多部门策略区协同**：零侵入被动流量指纹自动识别 `Windows`、`macOS`、`Linux`、`摄像头/IPC`、`工控 PLC`、`打印机`、`网络设备`、`数据库`、`移动终端` 等设备类型（支持手工修改锁定不被覆盖）；新增独立「部门管理」中心、同 `/24` 网段一键归属部门及策略区（Policy Zones）多部门复选联动。
+- **高频安全运维极致效率升级**：新增实时告警中心 **按筛选条件/勾选导出 CSV**、告警抽屉 **「上一条/下一条」（`↑`/`↓`）连续翻阅**、列表行悬停 1 秒处置（5 秒撤销）、封禁时长可选（`1小时/24小时/7天/永久`）、**一键值班视角（待处置真攻击）**、全站零开销 **IP 快捷动作浮层**（复制/跨模块钻取/原地标部门/封禁）、态势大盘所见即所点钻取、URL Hash 刷新不丢页与浏览器前进/后退、侧边栏常用置顶及全站统一分页条数记忆。
+- **等保首次登录强制改密闭环与全栈 41 项红队深度加固**：前后端及 WebSocket 强制拦截出厂初始口令未改密会话；全面加固 Fleet SSRF（`netguard` 统一校验）与同源重绑定凭证防窃取、冷热分库原子迁移防丢数据、严格三权分立下回滚隔离、受限 Pro 商业规则边界隔离、CSV 公式注入强化防御以及 `main.sh` 跨平台（GNU/BSD）双通道 `tar` 路径穿越拦截。
 
 ---
 
@@ -221,8 +221,8 @@ flowchart LR
 .
 ├── main.sh                                # 全自动一键部署脚本
 ├── docker-compose.yml                     # 生产级双容器编排文件
-├── jingjie-offline-v1.2.0-amd64.tar.gz    # x86_64 服务器下载此包
-├── jingjie-offline-v1.2.0-arm64.tar.gz    # ARM64（鲲鹏/飞腾等）服务器下载此包
+├── jingjie-offline-v1.3.0-amd64.tar.gz    # x86_64 服务器下载此包
+├── jingjie-offline-v1.3.0-arm64.tar.gz    # ARM64（鲲鹏/飞腾等）服务器下载此包
 └── docker-offline/                        # （可选）纯断网主机未装 Docker 时放置离线 rpm/deb 包
 ```
 
@@ -240,7 +240,7 @@ sudo ./main.sh
 如需显式指定某一个离线归档包：
 
 ```bash
-sudo ./main.sh jingjie-offline-v1.2.0-amd64.tar.gz
+sudo ./main.sh jingjie-offline-v1.3.0-amd64.tar.gz
 ```
 
 `main.sh` 将全自动完成 6 个步骤：**① 识别架构并确保 Docker/Compose v2 就绪 → ② 防路径穿越/防符号链接安全解压 → ③ 校验 `SHA256SUMS` → ④ 导入离线镜像 → ⑤ 端口冲突预检与原子生成 `0600` `.env` → ⑥ 拉起双容器并等待 `healthy` 就绪**。
@@ -260,8 +260,8 @@ sudo ./main.sh jingjie-offline-v1.2.0-amd64.tar.gz
 
 ```bash
 # 解压离线交付包并校验完整性
-tar -xzf jingjie-offline-v1.2.0-amd64.tar.gz
-cd jingjie-offline-v1.2.0-amd64
+tar -xzf jingjie-offline-v1.3.0-amd64.tar.gz
+cd jingjie-offline-v1.3.0-amd64
 sha256sum -c SHA256SUMS
 
 # 二选一：运行包内一键脚本，或手工 load + compose 启动
@@ -289,7 +289,7 @@ docker load -i images.tar.gz && docker compose up -d
 
 | 角色定位 | 默认用户名 | 初始默认密码 | 默认职责范围 |
 | :--- | :---: | :---: | :--- |
-| **系统管理员（`admin`）** | `admin` | `OpenIPS@2026` | 账号与三权配置、网络与网卡模式、系统备份、授权导入、引擎重启 |
+| **系统管理员（`admin`）** | `admin` | `JingJie@2026` | 账号与三权配置、网络与网卡模式、系统备份、授权导入、引擎重启 |
 | **安全管理员（`analyst`）** | `secadmin` | `SecAdmin@2026` | 告警研判与处置、规则/情报/DPI-DLP/HTTPS 解密、封禁与 SOAR 联动 |
 | **安全审计员（`auditor`）** | `auditor` | `Auditor@2026` | 全局只读核查、安全审计日志查看、合规与分析报表导出 |
 
@@ -356,7 +356,7 @@ OPENIPS_PORT=9081 OPENIPS_HTTPS_PORT=9444 sudo -E ./main.sh
 ```bash
 sudo ./main.sh upgrade
 ```
-- **纯离线包升级**：将新版本离线包（如 `jingjie-offline-v1.2.0-<架构>.tar.gz`）放入本目录，直接重新执行：
+- **纯离线包升级**：将新版本离线包（如 `jingjie-offline-v1.3.0-<架构>.tar.gz`）放入本目录，直接重新执行：
 ```bash
 sudo ./main.sh
 ```
