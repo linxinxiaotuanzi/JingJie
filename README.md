@@ -11,17 +11,17 @@
   <a href="https://openips.fondness.com.cn">🏠 Website</a> &nbsp;|&nbsp;
   <a href="https://openips.fondness.com.cn/docs">📖 Docs</a> &nbsp;|&nbsp;
   <a href="https://openips.fondness.com.cn/cloud">☁️ JingJie Cloud</a> &nbsp;|&nbsp;
-  <a href="#-whats-new-in-v130">✨ v1.3.0</a> &nbsp;|&nbsp;
+  <a href="#-whats-new-in-v131">✨ v1.3.1</a> &nbsp;|&nbsp;
   <a href="#-5-minute-quick-start">🚀 Quick Start</a> &nbsp;|&nbsp;
   <a href="#-editions--free-enterprise-trial">📦 Editions</a> &nbsp;|&nbsp;
   <a href="./README_ZH.md">🇨🇳 中文版</a>
 </p>
 
 <p>
-  <img src="https://img.shields.io/badge/Version-v1.3.0-059669?style=flat-square" alt="Version" />
+  <img src="https://img.shields.io/badge/Version-v1.3.1-059669?style=flat-square" alt="Version" />
   <img src="https://img.shields.io/badge/Platform-Linux%20amd64%20%7C%20arm64-007ec6?style=flat-square" alt="Platform" />
   <img src="https://img.shields.io/badge/Memory-%3C%201%20GB%20RAM-2ea44f?style=flat-square" alt="Memory" />
-  <img src="https://img.shields.io/badge/Rules-95%2C730%2B%203D%20Catalog-6f42c1?style=flat-square" alt="Rules" />
+  <img src="https://img.shields.io/badge/Rules-95%2C740%2B%203D%20Catalog-6f42c1?style=flat-square" alt="Rules" />
   <img src="https://img.shields.io/badge/Threat%20Intel-324K%2B%20O(1)%20IOC-d73a49?style=flat-square" alt="Threat Intel" />
   <img src="https://img.shields.io/badge/Deploy-Online%20%2F%20Air--Gapped-0366d6?style=flat-square" alt="Deploy" />
   <img src="https://img.shields.io/badge/Vendor-Beijing%20Qianyue%20Tech-1f6feb?style=flat-square" alt="Vendor" />
@@ -43,12 +43,12 @@ Supporting both `x86_64 (amd64)` and `ARM64 (aarch64)` Linux servers, VMs, and i
 
 ---
 
-## ✨ What's New in v1.3.0
+## ✨ What's New in v1.3.1
 
-- **Enterprise Multi-Probe Fleet Management & Scheduled Auto-Backup Rollback**: Manage multiple branch/IDC JingJie probes from a single control console with unified posture overview, one-click fleet-wide IP blocking, and remote signed upgrades; added automated daily/weekly encrypted configuration snapshots with SHA-256 verification and one-click rollback.
-- **Passive 10-Class Device Fingerprinting, Department Directory & Multi-Dept Policy Zones**: Zero-impact passive traffic fingerprinting automatically identifies `Windows`, `macOS`, `Linux`, `IP Cameras`, `OT/PLC`, `Printers`, `Network Gear`, `Databases`, and `Mobile` hosts (with manual override locks); added a dedicated Department Directory with `/24` one-click subnet assignment and multi-department Policy Zone binding.
-- **High-Efficiency SOC Triage & Ergonomics Overhaul**: Added filtered & selected **Real-Time Alerts CSV Export**, continuous **Prev/Next (`↑`/`↓`) alert drawer review**, hover 1-click actions with 5-second **Undo**, configurable block TTLs (`1h`/`24h`/`7d`/`Permanent`), one-click **Duty View** (`Open Critical/High Real Attacks`), global zero-overhead **IP Quick-Action Menu** (copy / cross-module drill-down / inline department tagging / block), Dashboard click-to-drilldown, URL Hash routing (back/forward & reload persistence), sidebar pinned favorites, and unified pagination with page-size memory across all list views.
-- **MLPS 2.0 Mandatory Password Rotation & Full-Stack Red-Team Hardening (41 Fixes)**: Hard-enforced `must_change_password` across backend API/WebSocket and frontend gate; hardened Fleet SSRF (`netguard`) & origin-rebinding token protection, atomic hot/cold DB migration, strict tri-separation rollback protection, restricted-Pro commercial pack isolation, CSV formula-injection defense, and fail-closed cross-platform `tar` pre-checks in `main.sh`.
+- **Stage-2 Semantic Dual-Kernel Precision & False-Positive Overhaul**: Fixed `%3d` URL-encoded parameter splitting, structured HTTP request-header extraction, unencoded-space request-line recovery, and per-engine whitelist scoping; rescued 100% of non-injection CVEs (`skipped`) and real RCE/WebShell exploits (no-TTY `bash:`/`sh:` reverse shells, Windows path RCE, Chinese PHP WebShells); eliminated static-asset Referer amplification, Docker/BuildKit gRPC & H2C noise, and `uid=0(root)` echo false positives; upgraded the Alert Detail Drawer Raw/Decoded split view to display complete POST bodies and headers.
+- **Strict 3-Tier Commercial Rules & 209-Rule Semantic KB Governance (`community ⊂ pro ⊂ enterprise`)**: Tuned 53 rules and added 20 new Suricata 8.0 rules with full 42-field Chinese/English 3D vulnerability metadata (Medusa SSH, PostgreSQL SQLi, Redis, GraphQL, malicious `.ps1`/`.elf`, domestic enterprise middleware & AI/MCP threats); rebuilt 209 explicit-tier semantic rules (`38 / 134 / 209`) with strict `enterprise_trial` isolation and commercial sub-engine gating.
+- **High-Throughput Performance, Anti-Disk-Full & DLP Fixes**: Switched monthly cold DB cleanup to `auto_vacuum = INCREMENTAL` batched reclamation, decoupled offline PCAP analysis from live rule hot-reload locks, added persistent `severity_rank` indexing for 95K+ rules and bounded LRU flow deduplication, and enabled DPI-DLP filename/metadata detection on non-stored `fileinfo` & protocol audit logs.
+- **SOC Operations & Unified Drawer Ergonomics**: Added **Top Noisy Alert Hygiene & 1-Click Precision Whitelist Wizard**, automated **Daily Security Morning Briefings** (Feishu / DingTalk / WeCom / Email), unified right-side drawer UX across Policy Zones / Blocking / Threat Intel / Users / Assets, smart threshold auto-blocking, evidence-grade MLPS 2.0 compliance reports, target host device-type icons in alert details, and optional `OPENIPS_BIND_ADDR` management-NIC port binding.
 
 ---
 
@@ -223,8 +223,8 @@ Clone this repository (or download `main.sh` and `docker-compose.yml`), then dow
 .
 ├── main.sh                                # Fully automated one-click installer
 ├── docker-compose.yml                     # Production dual-container Compose file
-├── jingjie-offline-v1.3.0-amd64.tar.gz    # For x86_64 / amd64 Linux hosts
-├── jingjie-offline-v1.3.0-arm64.tar.gz    # For ARM64 / aarch64 Linux hosts
+├── jingjie-offline-v1.3.1-amd64.tar.gz    # For x86_64 / amd64 Linux hosts
+├── jingjie-offline-v1.3.1-arm64.tar.gz    # For ARM64 / aarch64 Linux hosts
 └── docker-offline/                        # (Optional) Offline Docker RPM/DEB packages for air-gapped hosts
 ```
 
@@ -240,7 +240,7 @@ sudo ./main.sh
 To deploy a specific offline package archive explicitly:
 
 ```bash
-sudo ./main.sh jingjie-offline-v1.3.0-amd64.tar.gz
+sudo ./main.sh jingjie-offline-v1.3.1-amd64.tar.gz
 ```
 
 `main.sh` automatically executes 6 stages:
@@ -266,8 +266,8 @@ If the target server has no internet access and does not have Docker installed y
 
 ```bash
 # Unpack archive & verify SHA-256 checksums
-tar -xzf jingjie-offline-v1.3.0-amd64.tar.gz
-cd jingjie-offline-v1.3.0-amd64
+tar -xzf jingjie-offline-v1.3.1-amd64.tar.gz
+cd jingjie-offline-v1.3.1-amd64
 sha256sum -c SHA256SUMS
 
 # Either run the bundled installer or load + compose directly
@@ -362,7 +362,7 @@ OPENIPS_PORT=9081 OPENIPS_HTTPS_PORT=9444 sudo -E ./main.sh
 ```bash
 sudo ./main.sh upgrade
 ```
-- **Offline Archive Upgrade**: Drop the newer `jingjie-offline-v1.3.0-<arch>.tar.gz` into the directory and re-run:
+- **Offline Archive Upgrade**: Drop the newer `jingjie-offline-v1.3.1-<arch>.tar.gz` into the directory and re-run:
 ```bash
 sudo ./main.sh
 ```

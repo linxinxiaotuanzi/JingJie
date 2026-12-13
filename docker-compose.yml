@@ -7,7 +7,7 @@
 name: jingjie
 services:
   suricata:
-    image: ${ENGINE_IMAGE:-ccr.ccs.tencentyun.com/jingjie/jingjie-engine:v1.3.0}
+    image: ${ENGINE_IMAGE:-ccr.ccs.tencentyun.com/jingjie/jingjie-engine:v1.3.1}
     pull_policy: ${PULL_POLICY:-missing}
     container_name: jingjie-engine
     restart: unless-stopped
@@ -46,7 +46,7 @@ services:
       start_period: 25s
 
   server:
-    image: ${SERVER_IMAGE:-ccr.ccs.tencentyun.com/jingjie/jingjie-server:v1.3.0}
+    image: ${SERVER_IMAGE:-ccr.ccs.tencentyun.com/jingjie/jingjie-server:v1.3.1}
     pull_policy: ${PULL_POLICY:-missing}
     container_name: jingjie-server
     restart: unless-stopped
@@ -68,12 +68,13 @@ services:
         max-file: "3"
     extra_hosts:
       - "host.docker.internal:host-gateway"
+    # 可通过环境变量 OPENIPS_BIND_ADDR=<管理网卡IP> 将控制台与服务端口仅绑定至管理口，避免暴露在业务口
     ports:
-      - "${OPENIPS_PORT:-9080}:8080"
-      - "${OPENIPS_HTTPS_PORT:-9443}:8443"
-      - "${OPENIPS_DECOY_PORT:-9088}:9088"
-      - "${OPENIPS_TLS_INBOUND_PORT:-9445}:9445"
-      - "${OPENIPS_TLS_OUTBOUND_PORT:-9446}:9446"
+      - "${OPENIPS_BIND_ADDR:-0.0.0.0}:${OPENIPS_PORT:-9080}:8080"
+      - "${OPENIPS_BIND_ADDR:-0.0.0.0}:${OPENIPS_HTTPS_PORT:-9443}:8443"
+      - "${OPENIPS_BIND_ADDR:-0.0.0.0}:${OPENIPS_DECOY_PORT:-9088}:9088"
+      - "${OPENIPS_BIND_ADDR:-0.0.0.0}:${OPENIPS_TLS_INBOUND_PORT:-9445}:9445"
+      - "${OPENIPS_BIND_ADDR:-0.0.0.0}:${OPENIPS_TLS_OUTBOUND_PORT:-9446}:9446"
     environment:
       - TZ=${TZ:-Asia/Shanghai}
       - OPENIPS_LISTEN_ADDR=:8080
@@ -94,7 +95,7 @@ services:
       start_period: 15s
 
   updater:
-    image: ${SERVER_IMAGE:-ccr.ccs.tencentyun.com/jingjie/jingjie-server:v1.3.0}
+    image: ${SERVER_IMAGE:-ccr.ccs.tencentyun.com/jingjie/jingjie-server:v1.3.1}
     pull_policy: ${PULL_POLICY:-missing}
     container_name: jingjie-updater
     restart: unless-stopped

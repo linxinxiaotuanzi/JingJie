@@ -11,17 +11,17 @@
   <a href="https://openips.fondness.com.cn">🏠 官方门户</a> &nbsp;|&nbsp;
   <a href="https://openips.fondness.com.cn/docs">📖 帮助文档</a> &nbsp;|&nbsp;
   <a href="https://openips.fondness.com.cn/cloud">☁️ 靖界安全云</a> &nbsp;|&nbsp;
-  <a href="#-v130-核心更新亮点">✨ v1.3.0 更新</a> &nbsp;|&nbsp;
+  <a href="#-v131-核心更新亮点">✨ v1.3.1 更新</a> &nbsp;|&nbsp;
   <a href="#-5-分钟快速部署">🚀 快速部署</a> &nbsp;|&nbsp;
   <a href="#-四大版本梯队对比">📦 版本对比</a> &nbsp;|&nbsp;
   <a href="./README.md">🇺🇸 English</a>
 </p>
 
 <p>
-  <img src="https://img.shields.io/badge/Version-v1.3.0-059669?style=flat-square" alt="Version" />
+  <img src="https://img.shields.io/badge/Version-v1.3.1-059669?style=flat-square" alt="Version" />
   <img src="https://img.shields.io/badge/Platform-Linux%20amd64%20%7C%20arm64-007ec6?style=flat-square" alt="Platform" />
   <img src="https://img.shields.io/badge/Memory-%3C%201%20GB%20RAM-2ea44f?style=flat-square" alt="Memory" />
-  <img src="https://img.shields.io/badge/Rules-95%2C730%2B%203D%20Catalog-6f42c1?style=flat-square" alt="Rules" />
+  <img src="https://img.shields.io/badge/Rules-95%2C740%2B%203D%20Catalog-6f42c1?style=flat-square" alt="Rules" />
   <img src="https://img.shields.io/badge/Threat%20Intel-324K%2B%20O(1)%20IOC-d73a49?style=flat-square" alt="Threat Intel" />
   <img src="https://img.shields.io/badge/Deploy-Online%20%2F%20Air--Gapped-0366d6?style=flat-square" alt="Deploy" />
   <img src="https://img.shields.io/badge/Vendor-%E5%8C%97%E4%BA%AC%E6%BD%9C%E6%9C%88%E7%A7%91%E6%8A%80-1f6feb?style=flat-square" alt="Vendor" />
@@ -41,12 +41,12 @@
 
 ---
 
-## ✨ v1.3.0 核心更新亮点
+## ✨ v1.3.1 核心更新亮点
 
-- **企业版多探针中心化轻管理（Fleet Management）与定时配置快照回滚**：支持 1 台主控统一纳管多分支/多机房靖界探针，聚合全局态势、一键全网联防封禁与批量远程签名升级；新增按天/按周自动加密配置快照与 SHA-256 完整性验签一键回滚。
-- **资产 10 类设备被动指纹识别、部门管理与多部门策略区协同**：零侵入被动流量指纹自动识别 `Windows`、`macOS`、`Linux`、`摄像头/IPC`、`工控 PLC`、`打印机`、`网络设备`、`数据库`、`移动终端` 等设备类型（支持手工修改锁定不被覆盖）；新增独立「部门管理」中心、同 `/24` 网段一键归属部门及策略区（Policy Zones）多部门复选联动。
-- **高频安全运维极致效率升级**：新增实时告警中心 **按筛选条件/勾选导出 CSV**、告警抽屉 **「上一条/下一条」（`↑`/`↓`）连续翻阅**、列表行悬停 1 秒处置（5 秒撤销）、封禁时长可选（`1小时/24小时/7天/永久`）、**一键值班视角（待处置真攻击）**、全站零开销 **IP 快捷动作浮层**（复制/跨模块钻取/原地标部门/封禁）、态势大盘所见即所点钻取、URL Hash 刷新不丢页与浏览器前进/后退、侧边栏常用置顶及全站统一分页条数记忆。
-- **等保首次登录强制改密闭环与全栈 41 项红队深度加固**：前后端及 WebSocket 强制拦截出厂初始口令未改密会话；全面加固 Fleet SSRF（`netguard` 统一校验）与同源重绑定凭证防窃取、冷热分库原子迁移防丢数据、严格三权分立下回滚隔离、受限 Pro 商业规则边界隔离、CSV 公式注入强化防御以及 `main.sh` 跨平台（GNU/BSD）双通道 `tar` 路径穿越拦截。
+- **二阶语义双内核精准度与防误漏报深度重构**：修复 `%3d` URL 编码等号拆分、结构化 HTTP 请求头全量提取、未编码空格请求行还原及白名单引擎级作用域；非注入 CVE 零错杀（安全 `skipped`），100% 救回无 TTY `bash:`/`sh:` 反弹 Shell、Windows 路径 RCE 与中文 PHP 大马上传；彻底消除静态资源 Referer 级联放大、Docker/BuildKit gRPC 与 H2C 噪声及 `uid=0(root)` 回显刷屏；升级告警详情 Raw/Decoded 双栏完整展示 POST 请求体与原始请求头。
+- **三轨商业规则与 209 条语义知识库严格分版本（`community ⊂ pro ⊂ enterprise`）**：调优 53 条既有规则并新增 20 条高精度中文 Suricata 8.0 规则及 42 字段漏洞知识库（覆盖 Medusa SSH、PostgreSQL SQLi、Redis 未授权、GraphQL 批量攻击、恶意 `.ps1`/`.elf` 传输及国产组件/AI-MCP 威胁）；重构 209 条显式分轨语义库（38 / 134 / 209），全面收紧企业体验版硬隔离与商业子引擎授权门控。
+- **高吞吐性能、防临界满盘与 DPI-DLP 链路增强**：月度冷库清理升级为 `auto_vacuum = INCREMENTAL` 分批回收防临界爆盘；离线 PCAP 分析彻底解耦线上规则热重载写锁；为 9.5 万规则库新增持久化 `severity_rank` 索引与流日志有界 LRU 去重缓存；打通未落盘 `fileinfo` 与 HTTP/FTP/SMB 协议审计日志的 DPI-DLP 文件名/元数据检出。
+- **运营提效与全站抽屉交互统一**：新增 **近 24h 高频噪音体检与一键精细加白向导**、**每日安全晨报** 自动推送（飞书/钉钉/企微/邮件）、策略区/封禁/威胁情报/用户/资产全站右侧抽屉交互统一、智能阈值自动封禁、等保 2.0 证据级合规报告导出、告警详情目标主机设备类型图标联动以及 `OPENIPS_BIND_ADDR` 管理网卡独立绑定支持。
 
 ---
 
@@ -221,8 +221,8 @@ flowchart LR
 .
 ├── main.sh                                # 全自动一键部署脚本
 ├── docker-compose.yml                     # 生产级双容器编排文件
-├── jingjie-offline-v1.3.0-amd64.tar.gz    # x86_64 服务器下载此包
-├── jingjie-offline-v1.3.0-arm64.tar.gz    # ARM64（鲲鹏/飞腾等）服务器下载此包
+├── jingjie-offline-v1.3.1-amd64.tar.gz    # x86_64 服务器下载此包
+├── jingjie-offline-v1.3.1-arm64.tar.gz    # ARM64（鲲鹏/飞腾等）服务器下载此包
 └── docker-offline/                        # （可选）纯断网主机未装 Docker 时放置离线 rpm/deb 包
 ```
 
@@ -240,7 +240,7 @@ sudo ./main.sh
 如需显式指定某一个离线归档包：
 
 ```bash
-sudo ./main.sh jingjie-offline-v1.3.0-amd64.tar.gz
+sudo ./main.sh jingjie-offline-v1.3.1-amd64.tar.gz
 ```
 
 `main.sh` 将全自动完成 6 个步骤：**① 识别架构并确保 Docker/Compose v2 就绪 → ② 防路径穿越/防符号链接安全解压 → ③ 校验 `SHA256SUMS` → ④ 导入离线镜像 → ⑤ 端口冲突预检与原子生成 `0600` `.env` → ⑥ 拉起双容器并等待 `healthy` 就绪**。
@@ -260,8 +260,8 @@ sudo ./main.sh jingjie-offline-v1.3.0-amd64.tar.gz
 
 ```bash
 # 解压离线交付包并校验完整性
-tar -xzf jingjie-offline-v1.3.0-amd64.tar.gz
-cd jingjie-offline-v1.3.0-amd64
+tar -xzf jingjie-offline-v1.3.1-amd64.tar.gz
+cd jingjie-offline-v1.3.1-amd64
 sha256sum -c SHA256SUMS
 
 # 二选一：运行包内一键脚本，或手工 load + compose 启动
@@ -356,7 +356,7 @@ OPENIPS_PORT=9081 OPENIPS_HTTPS_PORT=9444 sudo -E ./main.sh
 ```bash
 sudo ./main.sh upgrade
 ```
-- **纯离线包升级**：将新版本离线包（如 `jingjie-offline-v1.3.0-<架构>.tar.gz`）放入本目录，直接重新执行：
+- **纯离线包升级**：将新版本离线包（如 `jingjie-offline-v1.3.1-<架构>.tar.gz`）放入本目录，直接重新执行：
 ```bash
 sudo ./main.sh
 ```
