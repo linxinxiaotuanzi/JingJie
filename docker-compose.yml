@@ -7,10 +7,11 @@
 name: jingjie
 services:
   suricata:
-    image: ${ENGINE_IMAGE:-ccr.ccs.tencentyun.com/jingjie/jingjie-engine:v1.3.1}
+    image: ${ENGINE_IMAGE:-ccr.ccs.tencentyun.com/jingjie/jingjie-engine:v1.4.0}
     pull_policy: ${PULL_POLICY:-missing}
     container_name: jingjie-engine
     restart: unless-stopped
+    read_only: true
     privileged: false
     pids_limit: 512
     network_mode: host
@@ -35,6 +36,11 @@ services:
       - OPENIPS_RULES_MEM_DIR=/run/openips-rules
       - SURICATA_MODE=${SURICATA_MODE:-ids}
       - SURICATA_INTERFACE=${SURICATA_INTERFACE:-}
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=64m
+      - /run:rw,noexec,nosuid,nodev,size=32m
+      - /var/run/suricata:rw,noexec,nosuid,nodev,size=16m
+      - /var/log/suricata:rw,noexec,nosuid,nodev,size=32m
     volumes:
       - openips_data:/data
       - openips_rules_mem:/run/openips-rules
@@ -46,7 +52,7 @@ services:
       start_period: 25s
 
   server:
-    image: ${SERVER_IMAGE:-ccr.ccs.tencentyun.com/jingjie/jingjie-server:v1.3.1}
+    image: ${SERVER_IMAGE:-ccr.ccs.tencentyun.com/jingjie/jingjie-server:v1.4.0}
     pull_policy: ${PULL_POLICY:-missing}
     container_name: jingjie-server
     restart: unless-stopped
@@ -94,18 +100,46 @@ services:
       retries: 3
       start_period: 15s
 
+  docker-proxy:
+    image: ${SERVER_IMAGE:-ccr.ccs.tencentyun.com/jingjie/jingjie-server:v1.4.0}
+    pull_policy: ${PULL_POLICY:-missing}
+    container_name: jingjie-docker-proxy
+    restart: unless-stopped
+    user: "0:0"
+    read_only: true
+    privileged: false
+    pids_limit: 32
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    entrypoint: ["/jingjie-updater", "--socket-proxy"]
+    networks:
+      - updater_internal
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "2"
+    environment:
+      - TZ=${TZ:-Asia/Shanghai}
+      - DOCKER_PROXY_LISTEN=:2375
+      - DOCKER_SOCKET=/var/run/docker.sock
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+
   updater:
-    image: ${SERVER_IMAGE:-ccr.ccs.tencentyun.com/jingjie/jingjie-server:v1.3.1}
+    image: ${SERVER_IMAGE:-ccr.ccs.tencentyun.com/jingjie/jingjie-server:v1.4.0}
     pull_policy: ${PULL_POLICY:-missing}
     container_name: jingjie-updater
     restart: unless-stopped
     depends_on:
       - server
+      - docker-proxy
     user: "0:0"
     read_only: true
     privileged: false
     pids_limit: 64
-    network_mode: "none"
     cap_drop:
       - ALL
     cap_add:
@@ -114,6 +148,8 @@ services:
     security_opt:
       - no-new-privileges:true
     entrypoint: ["/jingjie-updater"]
+    networks:
+      - updater_internal
     logging:
       driver: "json-file"
       options:
@@ -122,10 +158,14 @@ services:
     environment:
       - TZ=${TZ:-Asia/Shanghai}
       - OPENIPS_DATA_DIR=/data
-      - DOCKER_SOCKET=/var/run/docker.sock
+      - DOCKER_HOST=http://docker-proxy:2375
     volumes:
       - openips_data:/data
-      - /var/run/docker.sock:/var/run/docker.sock
+
+networks:
+  updater_internal:
+    driver: bridge
+    internal: true
 
 volumes:
   openips_data:

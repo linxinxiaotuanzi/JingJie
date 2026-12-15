@@ -11,18 +11,19 @@
   <a href="https://openips.fondness.com.cn">🏠 Website</a> &nbsp;|&nbsp;
   <a href="https://openips.fondness.com.cn/docs">📖 Docs</a> &nbsp;|&nbsp;
   <a href="https://openips.fondness.com.cn/cloud">☁️ JingJie Cloud</a> &nbsp;|&nbsp;
-  <a href="#-whats-new-in-v131">✨ v1.3.1</a> &nbsp;|&nbsp;
+  <a href="#-whats-new-in-v140">✨ v1.4.0</a> &nbsp;|&nbsp;
   <a href="#-5-minute-quick-start">🚀 Quick Start</a> &nbsp;|&nbsp;
   <a href="#-editions--free-enterprise-trial">📦 Editions</a> &nbsp;|&nbsp;
   <a href="./README_ZH.md">🇨🇳 中文版</a>
 </p>
 
 <p>
-  <img src="https://img.shields.io/badge/Version-v1.3.1-059669?style=flat-square" alt="Version" />
+  <img src="https://img.shields.io/badge/Version-v1.4.0-059669?style=flat-square" alt="Version" />
   <img src="https://img.shields.io/badge/Platform-Linux%20amd64%20%7C%20arm64-007ec6?style=flat-square" alt="Platform" />
   <img src="https://img.shields.io/badge/Memory-%3C%201%20GB%20RAM-2ea44f?style=flat-square" alt="Memory" />
   <img src="https://img.shields.io/badge/Rules-95%2C740%2B%203D%20Catalog-6f42c1?style=flat-square" alt="Rules" />
-  <img src="https://img.shields.io/badge/Threat%20Intel-324K%2B%20O(1)%20IOC-d73a49?style=flat-square" alt="Threat Intel" />
+  <img src="https://img.shields.io/badge/DPI-4%2C489%20Apps%20%2F%2036%20Cats-0891b2?style=flat-square" alt="DPI" />
+  <img src="https://img.shields.io/badge/Threat%20Intel-436K%2B%20O(1)%20IOC-d73a49?style=flat-square" alt="Threat Intel" />
   <img src="https://img.shields.io/badge/Deploy-Online%20%2F%20Air--Gapped-0366d6?style=flat-square" alt="Deploy" />
   <img src="https://img.shields.io/badge/Vendor-Beijing%20Qianyue%20Tech-1f6feb?style=flat-square" alt="Vendor" />
 </p>
@@ -43,12 +44,12 @@ Supporting both `x86_64 (amd64)` and `ARM64 (aarch64)` Linux servers, VMs, and i
 
 ---
 
-## ✨ What's New in v1.3.1
+## ✨ What's New in v1.4.0
 
-- **Stage-2 Semantic Dual-Kernel Precision & False-Positive Overhaul**: Fixed `%3d` URL-encoded parameter splitting, structured HTTP request-header extraction, unencoded-space request-line recovery, and per-engine whitelist scoping; rescued 100% of non-injection CVEs (`skipped`) and real RCE/WebShell exploits (no-TTY `bash:`/`sh:` reverse shells, Windows path RCE, Chinese PHP WebShells); eliminated static-asset Referer amplification, Docker/BuildKit gRPC & H2C noise, and `uid=0(root)` echo false positives; upgraded the Alert Detail Drawer Raw/Decoded split view to display complete POST bodies and headers.
-- **Strict 3-Tier Commercial Rules & 209-Rule Semantic KB Governance (`community ⊂ pro ⊂ enterprise`)**: Tuned 53 rules and added 20 new Suricata 8.0 rules with full 42-field Chinese/English 3D vulnerability metadata (Medusa SSH, PostgreSQL SQLi, Redis, GraphQL, malicious `.ps1`/`.elf`, domestic enterprise middleware & AI/MCP threats); rebuilt 209 explicit-tier semantic rules (`38 / 134 / 209`) with strict `enterprise_trial` isolation and commercial sub-engine gating.
-- **High-Throughput Performance, Anti-Disk-Full & DLP Fixes**: Switched monthly cold DB cleanup to `auto_vacuum = INCREMENTAL` batched reclamation, decoupled offline PCAP analysis from live rule hot-reload locks, added persistent `severity_rank` indexing for 95K+ rules and bounded LRU flow deduplication, and enabled DPI-DLP filename/metadata detection on non-stored `fileinfo` & protocol audit logs.
-- **SOC Operations & Unified Drawer Ergonomics**: Added **Top Noisy Alert Hygiene & 1-Click Precision Whitelist Wizard**, automated **Daily Security Morning Briefings** (Feishu / DingTalk / WeCom / Email), unified right-side drawer UX across Policy Zones / Blocking / Threat Intel / Users / Assets, smart threshold auto-blocking, evidence-grade MLPS 2.0 compliance reports, target host device-type icons in alert details, and optional `OPENIPS_BIND_ADDR` management-NIC port binding.
+- **4-Language Compiler-Grade AST Semantic Engine + 10 Real-Time NDR Engines + Self-Learning UEBA Baselines**: Upgraded the Stage-2 semantic engine to a **SQL / JavaScript / Shell / PHP compiler-grade AST parser + 239 tiered rules**, integrated with 3D asset-tag context denoising to suppress cross-platform false positives automatically. Added **7–14 day per-host UEBA outbound traffic baselines** and a **5-layer anti-FP C2 Beaconing engine** (mean/median symmetry, prevalence comparison, TLS cert reputation, UEBA known-domain feedback, and tiered trusted-vendor allowlists with 1-click baseline learning).
+- **DPI Expanded to 36 Categories & 4,489 Protocol Signatures + Point-in-Time Host Visit Scrubber**: Added 15 new enterprise categories (including HR/Recruiting) plus 1,250 official IANA TCP/UDP protocols, with category capsule filtering and Top-200 site ranking. Upgraded per-host web inspection to a **60fps point-in-time cursor** (direct `HH:MM` jump such as `02:00` with `±1m/±5m/±15m/±30m` focus windows).
+- **Full-Stack Performance Boost, Aggregated Hit-Sample Trajectories & Streamlined Console IA**: Added **33 composite/covering SQLite indexes** and dual-index `UNION ALL` query rewrites across hot/cold DBs, on-demand ECharts bundling, and 60fps UI rendering across Big Screen, Alerts, and DPI timelines. Aggregated alerts now preserve **up to 10 deduplicated hit samples and exact first-to-last duration** without losing initial high-risk payloads; consolidated global bypass IPs, alert channels, and all 7 security libraries into clean, non-duplicated modules.
+- **Deep Red-Team Hardening, Strict 3-Role RBAC Closure & Supply-Chain Integrity**: Introduced a restricted Docker Socket Proxy isolating the online updater, official digital signature verification (`SHA256SUMS.sig`) for offline tarballs, frozen frontend lockfile builds, and pinned base image digests; audited and closed every strict 3-role RBAC boundary and Community / Pro / Enterprise backend feature gate.
 
 ---
 
@@ -56,8 +57,8 @@ Supporting both `x86_64 (amd64)` and `ARM64 (aarch64)` Linux servers, VMs, and i
 
 ```mermaid
 flowchart LR
-    NET["Enterprise Perimeter / Core Switch<br/>Out-of-Band SPAN Mirror (IDS) or Dual-NIC Bridge (Inline IPS)"] --> ENG["High-Speed Data Plane Container<br/>95K+ Rules · 200K+ O(1) IOCs · 237+ DPI Apps · 18-Protocol Audit · file-store v2 · Ring PCAP"]
-    ENG -->|"Zero-Latency Stream Pipeline"| CTRL["Pure-Go Deep Control Plane Container<br/>Sub-ms Semantic Dual-Kernel (<0.1ms) · Enterprise NDR · DPI-DLP · Dual-Mode HTTPS Decryption · Counter-AI"]
+    NET["Enterprise Perimeter / Core Switch<br/>Out-of-Band SPAN Mirror (IDS) or Dual-NIC Bridge (Inline IPS)"] --> ENG["High-Speed Data Plane Container<br/>95K+ Rules · 436K+ O(1) IOCs · 4,489 DPI Apps · 18-Protocol Audit · file-store v2 · Ring PCAP"]
+    ENG -->|"Zero-Latency Stream Pipeline"| CTRL["Pure-Go Deep Control Plane Container<br/>4-Lang AST Semantic Engine (<0.1ms) · 10 NDR Engines · UEBA · DPI-DLP · HTTPS Decryption · Counter-AI"]
     CTRL --> DB["Hot/Cold SQLite WAL Engine<br/>Hot Config DB + Monthly Cold Log DB + O(1) Byte-Offset PCAP Index"]
     CTRL --> UI["Web Security Console (:9443) & SOC Command Screen<br/>Real-Time Alerts · Kill Chain · 3-Tier PCAP Export · Compliance · Reports"]
     CTRL --> SOAR["Active Defense & Integrations<br/>Inline DROP · Out-of-Band RST · Firewall / Cloud SG SOAR · SIEM Syslog"]
@@ -89,7 +90,7 @@ Operational cockpit presenting engine health, active rule inventory, daily threa
 
 ### 3. Real-Time Alert Center · 4-Stage Detection & Sub-ms Semantic Dual-Kernel
 Built to end traditional IDS alert fatigue and tell defenders not only *what attacked*, but *whether it succeeded*:
-- **Pure-Go Semantic Dual-Kernel (`< 0.1 ms`)**: Combines Libinjection dual-kernels with a custom lexical state machine. Automatically strips double URL, Unicode/Hex, HTML entity, and SQL inline comment obfuscation before validating real syntax for `SQLi`, `XSS`, `RCE`, `LFI`, `JNDI`, `SSRF`, `XXE`, and `SSTI`. Benign traffic is folded as **Suspected False Positive**; signature-evading payloads are caught independently by syntax analysis.
+- **Pure-Go 4-Language AST Semantic Engine (`< 0.1 ms`)**: Combines compiler-grade SQL / JavaScript / Shell / PHP AST parsers with a custom lexical state machine. Automatically strips double URL, Unicode/Hex, HTML entity, and SQL inline comment obfuscation before validating real syntax for `SQLi`, `XSS`, `RCE`, `LFI`, `JNDI`, `SSRF`, `XXE`, and `SSTI`, enhanced with asset-context denoising. Benign traffic is folded as **Suspected False Positive**; signature-evading payloads are caught independently by syntax analysis.
 - **Automated Attack Outcome Classification**: Correlates HTTP status codes, sensitive responses, risky file drops, and outbound callbacks to distinguish **🔴 Suspected Compromise**, **🟡 Attack Attempt**, and **🟢 Blocked**. Optional on-demand AI triage supports DeepSeek, Qwen, and private Ollama.
 - **Raw vs. Decoded Diff & Instant 3-Tier PCAP Export**: Side-by-side comparison of raw captured bytes vs. fully decoded exploit commands, with one-click PCAP download, blocking, and whitelisting.
 
@@ -114,8 +115,8 @@ Eliminates slow full-disk PCAP scans with a pure-Go zero-latency ring-buffer cap
 
 ---
 
-### 6. Application Protocol Identification (DPI) · 237+ Apps & Host Profiling
-Identifies **237+ open-source and commercial application protocols across 18 categories**—covering **LLMs/AI tools, IM & conferencing, DevOps/Git, Cloud/CDN, databases, cloud drives, media, and risky tunneling/mining tools**. Inspect network-wide protocol shares, top domains, and click any internal host for complete per-host web activity, bandwidth, and restored file visibility.
+### 6. Application Protocol Identification (DPI) · 4,489 Apps (36 Categories) & Point-in-Time Host Scrubber
+Identifies **4,489 application and port protocols across 36 enterprise categories**—covering **LLMs/AI tools, IM & conferencing, DevOps/Git, Cloud/CDN, databases, cloud drives, HR/Recruiting, media, and risky tunneling/mining tools**. Filter Top-200 sites by category pills and click any internal host to scrub its exact web visits at any point in time (e.g., `02:00`) at 60fps alongside bandwidth and restored files.
 
 ![Application Protocol Identification DPI](./images/07-dpi-apps.png)
 
@@ -156,8 +157,8 @@ Captures rich structured metadata across **18 active protocol categories** to ex
 
 ---
 
-### 11. Threat Intelligence · 324K+ O(1) Hash IOCs & Crowd Defense
-- Aggregates **324,000+ multi-source IOCs** (malicious IPs, C2/phishing domains, URLs, malware hashes) compiled into an **`O(1)` in-memory hash dataset** for near-zero latency impact.
+### 11. Threat Intelligence · 436K+ O(1) Hash IOCs & Crowd Defense
+- Aggregates **436,000+ multi-source IOCs** (malicious IPs, C2/phishing domains, URLs, malware hashes) compiled into an **`O(1)` in-memory hash dataset** for near-zero latency impact.
 - Supports scheduled daily cloud sync, offline air-gapped template imports, and an opt-in, privacy-redacted **Crowd Threat Intelligence** sharing network protected by multi-node anti-poisoning consensus.
 
 ![Threat Intelligence Center](./images/14-threat-intel.png)
@@ -165,10 +166,10 @@ Captures rich structured metadata across **18 active protocol categories** to ex
 ---
 
 ### 12. Dual-Mode HTTPS Decryption & Full-Plaintext Semantic Audit
-Eliminates encrypted blind spots while safeguarding private keys at rest with **AES-256-GCM encryption**:
+Eliminates encrypted blind spots while safeguarding private keys at rest with **high-strength encrypted storage**:
 - **Inbound HTTPS Offload Gateway (`:9445`)**: Protects your own Web/API endpoints with zero client certificate installation.
 - **Outbound Enterprise Root CA Proxy (`:9446`)**: Inspects outbound encrypted enterprise traffic.
-- Decrypted requests and responses feed directly into **172 anti-evasion semantic rules** and the **DLP engine**, supporting out-of-band alerting or **real-time HTTP 403 blocking**, built-in CC rate limiting, credential masking, and one-click self-testing.
+- Decrypted requests and responses feed directly into **239 anti-evasion semantic rules** and the **DLP engine**, supporting out-of-band alerting or **real-time HTTP 403 blocking**, built-in CC rate limiting, credential masking, and one-click self-testing.
 
 ![Dual-Mode HTTPS Decryption Audit Center](./images/09-https-decrypt.png)
 
@@ -198,6 +199,16 @@ Generate executive-ready organization-wide or **per-department security reports*
 
 ---
 
+### 16. Self-Learning UEBA Traffic Baselines & 10 Real-Time NDR Engines
+- **UEBA Behavioral Modeling**: Continuously learns 7–14 day normal outbound habits, active hours, and known domains per internal host to catch rule-less anomalies like sudden late-night database exfiltration;
+- **10 Pure-Go Real-Time NDR Engines**: Covers encrypted JA3/JA4 fingerprinting, DNS tunneling/DGA, WebShell static tainting, PE/ELF heuristics, 5-layer anti-FP C2 Beaconing, AD attacks (Kerberoasting/BloodHound), Stratum cryptomining, DoH shadow channels, and 45s Exploit-to-Egress compromise correlation.
+
+![Self-Learning UEBA Traffic Baselines](./images/20-ueba-baseline.png)
+
+![10 Real-Time NDR Behavioral Engines](./images/23-ndr-engine.png)
+
+---
+
 ## 🚀 5-Minute Quick Start
 
 ### 1. System & Hardware Requirements
@@ -223,8 +234,8 @@ Clone this repository (or download `main.sh` and `docker-compose.yml`), then dow
 .
 ├── main.sh                                # Fully automated one-click installer
 ├── docker-compose.yml                     # Production dual-container Compose file
-├── jingjie-offline-v1.3.1-amd64.tar.gz    # For x86_64 / amd64 Linux hosts
-├── jingjie-offline-v1.3.1-arm64.tar.gz    # For ARM64 / aarch64 Linux hosts
+├── jingjie-offline-v1.4.0-amd64.tar.gz    # For x86_64 / amd64 Linux hosts
+├── jingjie-offline-v1.4.0-arm64.tar.gz    # For ARM64 / aarch64 Linux hosts
 └── docker-offline/                        # (Optional) Offline Docker RPM/DEB packages for air-gapped hosts
 ```
 
@@ -240,7 +251,7 @@ sudo ./main.sh
 To deploy a specific offline package archive explicitly:
 
 ```bash
-sudo ./main.sh jingjie-offline-v1.3.1-amd64.tar.gz
+sudo ./main.sh jingjie-offline-v1.4.0-amd64.tar.gz
 ```
 
 `main.sh` automatically executes 6 stages:
@@ -266,8 +277,8 @@ If the target server has no internet access and does not have Docker installed y
 
 ```bash
 # Unpack archive & verify SHA-256 checksums
-tar -xzf jingjie-offline-v1.3.1-amd64.tar.gz
-cd jingjie-offline-v1.3.1-amd64
+tar -xzf jingjie-offline-v1.4.0-amd64.tar.gz
+cd jingjie-offline-v1.4.0-amd64
 sha256sum -c SHA256SUMS
 
 # Either run the bundled installer or load + compose directly
@@ -362,11 +373,11 @@ OPENIPS_PORT=9081 OPENIPS_HTTPS_PORT=9444 sudo -E ./main.sh
 ```bash
 sudo ./main.sh upgrade
 ```
-- **Offline Archive Upgrade**: Drop the newer `jingjie-offline-v1.3.1-<arch>.tar.gz` into the directory and re-run:
+- **Offline Archive Upgrade**: Drop the newer `jingjie-offline-v1.4.0-<arch>.tar.gz` into the directory and re-run:
 ```bash
 sudo ./main.sh
 ```
-Both methods verify Ed25519 signatures / SHA-256 checksums, automatically inherit the existing Compose project name, and **preserve all historical data, configurations, and active licenses** (with 30s automatic rollback on failure).
+Both methods verify official digital signatures / SHA-256 checksums, automatically inherit the existing Compose project name, and **preserve all historical data, configurations, and active licenses** (with 30s automatic rollback on failure).
 
 ### 3. Common Operations Cheat Sheet
 

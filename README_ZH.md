@@ -11,18 +11,19 @@
   <a href="https://openips.fondness.com.cn">🏠 官方门户</a> &nbsp;|&nbsp;
   <a href="https://openips.fondness.com.cn/docs">📖 帮助文档</a> &nbsp;|&nbsp;
   <a href="https://openips.fondness.com.cn/cloud">☁️ 靖界安全云</a> &nbsp;|&nbsp;
-  <a href="#-v131-核心更新亮点">✨ v1.3.1 更新</a> &nbsp;|&nbsp;
+  <a href="#-v140-核心更新亮点">✨ v1.4.0 更新</a> &nbsp;|&nbsp;
   <a href="#-5-分钟快速部署">🚀 快速部署</a> &nbsp;|&nbsp;
   <a href="#-四大版本梯队对比">📦 版本对比</a> &nbsp;|&nbsp;
   <a href="./README.md">🇺🇸 English</a>
 </p>
 
 <p>
-  <img src="https://img.shields.io/badge/Version-v1.3.1-059669?style=flat-square" alt="Version" />
+  <img src="https://img.shields.io/badge/Version-v1.4.0-059669?style=flat-square" alt="Version" />
   <img src="https://img.shields.io/badge/Platform-Linux%20amd64%20%7C%20arm64-007ec6?style=flat-square" alt="Platform" />
   <img src="https://img.shields.io/badge/Memory-%3C%201%20GB%20RAM-2ea44f?style=flat-square" alt="Memory" />
   <img src="https://img.shields.io/badge/Rules-95%2C740%2B%203D%20Catalog-6f42c1?style=flat-square" alt="Rules" />
-  <img src="https://img.shields.io/badge/Threat%20Intel-324K%2B%20O(1)%20IOC-d73a49?style=flat-square" alt="Threat Intel" />
+  <img src="https://img.shields.io/badge/DPI-4%2C489%20Apps%20%2F%2036%20Cats-0891b2?style=flat-square" alt="DPI" />
+  <img src="https://img.shields.io/badge/Threat%20Intel-436K%2B%20O(1)%20IOC-d73a49?style=flat-square" alt="Threat Intel" />
   <img src="https://img.shields.io/badge/Deploy-Online%20%2F%20Air--Gapped-0366d6?style=flat-square" alt="Deploy" />
   <img src="https://img.shields.io/badge/Vendor-%E5%8C%97%E4%BA%AC%E6%BD%9C%E6%9C%88%E7%A7%91%E6%8A%80-1f6feb?style=flat-square" alt="Vendor" />
 </p>
@@ -41,12 +42,12 @@
 
 ---
 
-## ✨ v1.3.1 核心更新亮点
+## ✨ v1.4.0 核心更新亮点
 
-- **二阶语义双内核精准度与防误漏报深度重构**：修复 `%3d` URL 编码等号拆分、结构化 HTTP 请求头全量提取、未编码空格请求行还原及白名单引擎级作用域；非注入 CVE 零错杀（安全 `skipped`），100% 救回无 TTY `bash:`/`sh:` 反弹 Shell、Windows 路径 RCE 与中文 PHP 大马上传；彻底消除静态资源 Referer 级联放大、Docker/BuildKit gRPC 与 H2C 噪声及 `uid=0(root)` 回显刷屏；升级告警详情 Raw/Decoded 双栏完整展示 POST 请求体与原始请求头。
-- **三轨商业规则与 209 条语义知识库严格分版本（`community ⊂ pro ⊂ enterprise`）**：调优 53 条既有规则并新增 20 条高精度中文 Suricata 8.0 规则及 42 字段漏洞知识库（覆盖 Medusa SSH、PostgreSQL SQLi、Redis 未授权、GraphQL 批量攻击、恶意 `.ps1`/`.elf` 传输及国产组件/AI-MCP 威胁）；重构 209 条显式分轨语义库（38 / 134 / 209），全面收紧企业体验版硬隔离与商业子引擎授权门控。
-- **高吞吐性能、防临界满盘与 DPI-DLP 链路增强**：月度冷库清理升级为 `auto_vacuum = INCREMENTAL` 分批回收防临界爆盘；离线 PCAP 分析彻底解耦线上规则热重载写锁；为 9.5 万规则库新增持久化 `severity_rank` 索引与流日志有界 LRU 去重缓存；打通未落盘 `fileinfo` 与 HTTP/FTP/SMB 协议审计日志的 DPI-DLP 文件名/元数据检出。
-- **运营提效与全站抽屉交互统一**：新增 **近 24h 高频噪音体检与一键精细加白向导**、**每日安全晨报** 自动推送（飞书/钉钉/企微/邮件）、策略区/封禁/威胁情报/用户/资产全站右侧抽屉交互统一、智能阈值自动封禁、等保 2.0 证据级合规报告导出、告警详情目标主机设备类型图标联动以及 `OPENIPS_BIND_ADDR` 管理网卡独立绑定支持。
+- **四语言编译器级 AST 语义引擎 + 10 大 NDR 实时行为引擎 + UEBA 自学习流量基线**：语义引擎全面升级为 **SQL / JavaScript / Shell / PHP 四语言编译器级 AST 语法树 + 239 条分层知识库**，并联动资产三维标签（`asset_tag`）实现跨平台异构误报自动降噪；新增 **UEBA 7~14 天主机外联自学习基线** 与 **C2 心跳五层抗误报引擎**（均值/中位数对称性校验、群体普及度对比、TLS 证书信誉、UEBA 常态域名基线联动与内置大厂分级白名单，支持告警抽屉一键加白与学习入基线）。
+- **应用协议识别（DPI）跨越式扩充至 36 大类 · 4,489 条特征与单机时间点回溯**：新增 **招聘求职与人力资源** 等 15 个企业大类及 1,250 条官方 IANA 端口协议，全网网站排行支持大类胶囊筛选与 Top 200 检索；单机上网透视升级为 **60fps 任意时间点精确回溯游标**（支持直跳 `HH:MM` 如 `02:00` 与 `±1m/±5m/±15m/±30m` 窗口），毫秒级定位指定时刻访问记录。
+- **全栈性能优化、聚合样本轨迹与极简信息架构收敛**：SQLite 冷热库新增 **33 条联合覆盖索引** 与双索引 `UNION ALL` 重写，ECharts 按需裁剪并全面优化大屏/告警/时间轴渲染帧率；聚合折叠告警新增 **最多 10 条去重命中样本轨迹与起止持续时间展示**，同时保留高危首帧载荷不被低危探测覆盖；全局免检 IP、通知通道与 7 大特征库完成菜单去重收敛，消除重复入口。
+- **深度安全加固、等保真三权分立闭环与供应链升级**：新增受限 Docker Socket Proxy 隔离在线更新器、离线交付包官方数字签名校验（`SHA256SUMS.sig`）、前端锁定构建与基础镜像 Digest 固化；全面排查并修复报表角色缓存隔离、严格三权下备份恢复越权拦截及社区/专业/企业三轨商业功能后端硬门控，交付零妥协的企业级安全底座。
 
 ---
 
@@ -54,8 +55,8 @@
 
 ```mermaid
 flowchart LR
-    NET["企业边界 / 核心交换机<br/>旁路 SPAN 镜像 (IDS) 或 双网卡串联 (Inline IPS)"] --> ENG["高速数据面容器<br/>9.5万+规则 · 20万+ O(1) IOC · 237+ DPI · 18类协议解析 · file-store v2 · 环形录包"]
-    ENG -->|"零延迟流式管线"| CTRL["纯 Go 深度控制面容器<br/>二阶轻量语义双内核 (<0.1ms) · 企业级 NDR · DPI-DLP · 双模 HTTPS 解密 · Counter-AI"]
+    NET["企业边界 / 核心交换机<br/>旁路 SPAN 镜像 (IDS) 或 双网卡串联 (Inline IPS)"] --> ENG["高速数据面容器<br/>9.5万+规则 · 43万+ O(1) IOC · 4,489 DPI · 18类协议解析 · file-store v2 · 环形录包"]
+    ENG -->|"零延迟流式管线"| CTRL["纯 Go 深度控制面容器<br/>四语言 AST 语义引擎 (<0.1ms) · 10大 NDR · UEBA 基线 · DPI-DLP · 双模 HTTPS 解密 · Counter-AI"]
     CTRL --> DB["SQLite WAL 冷热分库<br/>热配置库 + 按月冷日志库 + O(1) 字节偏移索引"]
     CTRL --> UI["Web 安全控制台 (:9443) & SOC 态势指挥大屏<br/>实时告警 · Kill Chain 攻击链 · 三档切包 · 等保 2.0 · 报表推送"]
     CTRL --> SOAR["主动防御与联动<br/>串联 DROP · 旁路 RST · SOAR 防火墙/云安全组 · SIEM Syslog"]
@@ -87,7 +88,7 @@ flowchart LR
 
 ### 3. 实时告警中心 · 四阶纵深检测 + 亚毫秒语义双内核
 独创纯离线、亚毫秒级 **「四阶深度研判引擎」**，彻底终结传统 IDS 的“误报风暴”与“只报攻击、不知成败”痛点：
-- **纯 Go 轻量语义双内核（`< 0.1 ms`）**：融合 Libinjection 双内核与自研词法状态机，自动剥离双重 URL、Unicode/Hex、HTML 实体与 SQL 注释混淆，对 `SQLi` / `XSS` / `RCE` / `LFI` / `JNDI` / `SSRF` / `XXE` / `SSTI` 做真实语法校验——正常业务自动标记为 **「疑似误报」** 折叠降噪，变形绕过由独立语义引擎兜底揪出；
+- **纯 Go 四语言 AST 语义引擎（`< 0.1 ms`）**：融合 SQL / JS / Shell / PHP 编译器级 AST 语法树解析与自研词法状态机，自动剥离双重 URL、Unicode/Hex、HTML 实体与 SQL 注释混淆，对 `SQLi` / `XSS` / `RCE` / `LFI` / `JNDI` / `SSRF` / `XXE` / `SSTI` 做真实语法校验，并联动资产上下文自动降噪——正常业务自动标记为 **「疑似误报」** 折叠降噪，变形绕过由独立语义引擎兜底揪出；
 - **攻击结果自动定性**：结合 HTTP 状态码、敏感回显、高危文件落地与外联行为，自动标出 **🔴 疑似打穿**、**🟡 攻击尝试** 与 **🟢 已阻断**，并支持按需调用 DeepSeek / 通义千问 / 私有化 Ollama 生成中文深度处置建议；
 - **原始 vs 解码对比 + 一键三档切包**：黑白双栏直观对比原始载荷与多层解码还原后的明文（如反弹 Shell），顶部一键导出三档精准 PCAP 或封禁/加白。
 
@@ -112,8 +113,8 @@ flowchart LR
 
 ---
 
-### 6. 应用协议识别（DPI） · 237+ 协议深度画像与单机透视
-内置 **237+ 开源与商业应用协议特征（覆盖 18 大类）**，全面识别 **AI 大模型、IM 会议、研发开源、云与 CDN、数据库、网盘、视频游戏及高危穿透/挖矿**；可视化呈现全网应用流量占比与 Top 域名，并支持点击任意内网主机透视其访问过的全部域名、上下行流量与还原文件。
+### 6. 应用协议识别（DPI） · 36 大类 4,489 条特征与单机时间点回溯
+内置 **4,489 条应用与端口协议特征（覆盖 36 个企业大类）**，全面识别 **AI 大模型、IM 会议、研发开源、云与 CDN、数据库、网盘、招聘求职、视频游戏及高危穿透/挖矿**；全网网站排行支持大类胶囊筛选与 Top 200 检索，点击任意内网主机即可通过 **60fps 时间点回溯游标** 精准定位该主机在任意时刻（如 `02:00`）访问过的网站、上下行流量与还原文件。
 
 ![应用协议识别 DPI](./images/07-dpi-apps.png)
 
@@ -154,8 +155,8 @@ flowchart LR
 
 ---
 
-### 11. 威胁情报库 · 32 万级 O(1) 哈希加速与全网协同联防
-- 内置并持续同步 **324,000+ 条**多源威胁情报（恶意 IP / C2 域名 / 恶意 URL / 样本 Hash），底层编译为 **O(1) 内存哈希数据集**热加载，几乎零吞吐损耗；
+### 11. 威胁情报库 · 43 万级 O(1) 哈希加速与全网协同联防
+- 内置并持续同步 **436,000+ 条**多源威胁情报（恶意 IP / C2 域名 / 恶意 URL / 样本 Hash），底层编译为 **O(1) 内存哈希数据集**热加载，几乎零吞吐损耗；
 - 支持每日定时自动同步、纯内网离线导入，以及 **隐私默认关闭、完全脱敏的「云端威胁情报协同联防（Crowd Threat Intel）」**，多节点共识防投毒反哺全网。
 
 ![威胁情报库](./images/14-threat-intel.png)
@@ -163,10 +164,10 @@ flowchart LR
 ---
 
 ### 12. 双模 HTTPS 解密与全明文语义审计中心
-彻底打通全流量加密盲区，托管私钥全程 **AES-256-GCM 加密落盘**：
+彻底打通全流量加密盲区，托管私钥全程 **高强度加密落盘**：
 - **入向 HTTPS 卸载网关（`:9445`）**：保护企业自有 Web / API 服务，访客无需安装根证书；
 - **出向企业根 CA 审计代理（`:9446`）**：透视内网出向 HTTPS 流量；
-- 解密后的完整请求与响应直通 **172 条多维语义防绕过引擎** 与 **DLP 防泄密引擎**，支持旁路审计或 **403 实时主动阻断**，内置防 CC 限流、凭据脱敏与一键在线自测。
+- 解密后的完整请求与响应直通 **239 条多维语义防绕过引擎** 与 **DLP 防泄密引擎**，支持旁路审计或 **403 实时主动阻断**，内置防 CC 限流、凭据脱敏与一键在线自测。
 
 ![HTTPS 解密与全明文语义审计中心](./images/09-https-decrypt.png)
 
@@ -196,6 +197,16 @@ flowchart LR
 
 ---
 
+### 16. UEBA 自学习流量基线 & 10 大 NDR 行为检测引擎
+- **UEBA 异常外联建模**：自动学习每台内网主机过去 7~14 天的正常外联习惯、工作时段与常见域名基线，无须规则即可精准捕获“数据库半夜首次大流量外传”等异常失陷信号；
+- **10 大纯 Go 实时 NDR 引擎**：涵盖加密流量 JA3/JA4、DNS 隧道/DGA、WebShell 静态污点、PE/ELF 启发式、5 层抗误报 C2 周期心跳、AD 域渗透（Kerberoasting/BloodHound）、Stratum 挖矿、DoH 影子通道及 45s 漏洞→外联双向失陷实锤关联。
+
+![UEBA 自学习流量基线](./images/20-ueba-baseline.png)
+
+![10 大实时 NDR 行为检测引擎](./images/23-ndr-engine.png)
+
+---
+
 ## 🚀 5 分钟快速部署
 
 ### 1. 环境与硬件选型要求
@@ -221,8 +232,8 @@ flowchart LR
 .
 ├── main.sh                                # 全自动一键部署脚本
 ├── docker-compose.yml                     # 生产级双容器编排文件
-├── jingjie-offline-v1.3.1-amd64.tar.gz    # x86_64 服务器下载此包
-├── jingjie-offline-v1.3.1-arm64.tar.gz    # ARM64（鲲鹏/飞腾等）服务器下载此包
+├── jingjie-offline-v1.4.0-amd64.tar.gz    # x86_64 服务器下载此包
+├── jingjie-offline-v1.4.0-arm64.tar.gz    # ARM64（鲲鹏/飞腾等）服务器下载此包
 └── docker-offline/                        # （可选）纯断网主机未装 Docker 时放置离线 rpm/deb 包
 ```
 
@@ -240,7 +251,7 @@ sudo ./main.sh
 如需显式指定某一个离线归档包：
 
 ```bash
-sudo ./main.sh jingjie-offline-v1.3.1-amd64.tar.gz
+sudo ./main.sh jingjie-offline-v1.4.0-amd64.tar.gz
 ```
 
 `main.sh` 将全自动完成 6 个步骤：**① 识别架构并确保 Docker/Compose v2 就绪 → ② 防路径穿越/防符号链接安全解压 → ③ 校验 `SHA256SUMS` → ④ 导入离线镜像 → ⑤ 端口冲突预检与原子生成 `0600` `.env` → ⑥ 拉起双容器并等待 `healthy` 就绪**。
@@ -260,8 +271,8 @@ sudo ./main.sh jingjie-offline-v1.3.1-amd64.tar.gz
 
 ```bash
 # 解压离线交付包并校验完整性
-tar -xzf jingjie-offline-v1.3.1-amd64.tar.gz
-cd jingjie-offline-v1.3.1-amd64
+tar -xzf jingjie-offline-v1.4.0-amd64.tar.gz
+cd jingjie-offline-v1.4.0-amd64
 sha256sum -c SHA256SUMS
 
 # 二选一：运行包内一键脚本，或手工 load + compose 启动
@@ -356,11 +367,11 @@ OPENIPS_PORT=9081 OPENIPS_HTTPS_PORT=9444 sudo -E ./main.sh
 ```bash
 sudo ./main.sh upgrade
 ```
-- **纯离线包升级**：将新版本离线包（如 `jingjie-offline-v1.3.1-<架构>.tar.gz`）放入本目录，直接重新执行：
+- **纯离线包升级**：将新版本离线包（如 `jingjie-offline-v1.4.0-<架构>.tar.gz`）放入本目录，直接重新执行：
 ```bash
 sudo ./main.sh
 ```
-两种方式均强制校验 Ed25519 数字签名 / SHA-256 摘要，自动继承存量 Compose 项目名并**无缝保留全部历史数据、配置与已激活授权**（在线更新失败 30 秒自动回滚）。
+两种方式均强制校验官方数字签名 / SHA-256 摘要，自动继承存量 Compose 项目名并**无缝保留全部历史数据、配置与已激活授权**（在线更新失败 30 秒自动回滚）。
 
 ### 3. 日常运维常用命令
 
