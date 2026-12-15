@@ -11,14 +11,14 @@
   <a href="https://openips.fondness.com.cn">🏠 官方门户</a> &nbsp;|&nbsp;
   <a href="https://openips.fondness.com.cn/docs">📖 帮助文档</a> &nbsp;|&nbsp;
   <a href="https://openips.fondness.com.cn/cloud">☁️ 靖界安全云</a> &nbsp;|&nbsp;
-  <a href="#-v140-核心更新亮点">✨ v1.4.0 更新</a> &nbsp;|&nbsp;
+  <a href="#-v141-核心更新亮点">✨ v1.4.1 更新</a> &nbsp;|&nbsp;
   <a href="#-5-分钟快速部署">🚀 快速部署</a> &nbsp;|&nbsp;
   <a href="#-四大版本梯队对比">📦 版本对比</a> &nbsp;|&nbsp;
   <a href="./README.md">🇺🇸 English</a>
 </p>
 
 <p>
-  <img src="https://img.shields.io/badge/Version-v1.4.0-059669?style=flat-square" alt="Version" />
+  <img src="https://img.shields.io/badge/Version-v1.4.1-059669?style=flat-square" alt="Version" />
   <img src="https://img.shields.io/badge/Platform-Linux%20amd64%20%7C%20arm64-007ec6?style=flat-square" alt="Platform" />
   <img src="https://img.shields.io/badge/Memory-%3C%201%20GB%20RAM-2ea44f?style=flat-square" alt="Memory" />
   <img src="https://img.shields.io/badge/Rules-95%2C740%2B%203D%20Catalog-6f42c1?style=flat-square" alt="Rules" />
@@ -42,12 +42,11 @@
 
 ---
 
-## ✨ v1.4.0 核心更新亮点
+## ✨ v1.4.1 核心更新亮点
 
-- **四语言编译器级 AST 语义引擎 + 10 大 NDR 实时行为引擎 + UEBA 自学习流量基线**：语义引擎全面升级为 **SQL / JavaScript / Shell / PHP 四语言编译器级 AST 语法树 + 239 条分层知识库**，并联动资产三维标签（`asset_tag`）实现跨平台异构误报自动降噪；新增 **UEBA 7~14 天主机外联自学习基线** 与 **C2 心跳五层抗误报引擎**（均值/中位数对称性校验、群体普及度对比、TLS 证书信誉、UEBA 常态域名基线联动与内置大厂分级白名单，支持告警抽屉一键加白与学习入基线）。
-- **应用协议识别（DPI）跨越式扩充至 36 大类 · 4,489 条特征与单机时间点回溯**：新增 **招聘求职与人力资源** 等 15 个企业大类及 1,250 条官方 IANA 端口协议，全网网站排行支持大类胶囊筛选与 Top 200 检索；单机上网透视升级为 **60fps 任意时间点精确回溯游标**（支持直跳 `HH:MM` 如 `02:00` 与 `±1m/±5m/±15m/±30m` 窗口），毫秒级定位指定时刻访问记录。
-- **全栈性能优化、聚合样本轨迹与极简信息架构收敛**：SQLite 冷热库新增 **33 条联合覆盖索引** 与双索引 `UNION ALL` 重写，ECharts 按需裁剪并全面优化大屏/告警/时间轴渲染帧率；聚合折叠告警新增 **最多 10 条去重命中样本轨迹与起止持续时间展示**，同时保留高危首帧载荷不被低危探测覆盖；全局免检 IP、通知通道与 7 大特征库完成菜单去重收敛，消除重复入口。
-- **深度安全加固、等保真三权分立闭环与供应链升级**：新增受限 Docker Socket Proxy 隔离在线更新器、离线交付包官方数字签名校验（`SHA256SUMS.sig`）、前端锁定构建与基础镜像 Digest 固化；全面排查并修复报表角色缓存隔离、严格三权下备份恢复越权拦截及社区/专业/企业三轨商业功能后端硬门控，交付零妥协的企业级安全底座。
+- **8 大核心特征库彻底统一归口与三权闭环**：将离线 IPv4 归属地库（`geoip_db`）从「基础与系统配置」统一迁入「警报规则与加白 → 特征库与规则包」，与入侵检测规则、漏洞知识库、语义库、应急 SOP、威胁情报、DPI 指纹及防泄露规则组成完整 8 大库；移除「授权与离线特征包」中冗余的「规则包与分发中心」过渡分栏并精简商业规则包面板。
+- **特征库安全更新与等保三权分立边界深度加固**：统一 8 大库版本比对归一化与未同步节点基准版本对齐；新增离线归属地库最小体积与非 JSON 完整性校验防损坏覆写及内存热加载；严格三权分立拦截前移确保空键/非法键统一落审计，并将云端清单反降级水位（`lib_manifest_ts`）及安全同步配置纳入自动备份回滚保护；前端修复批量更新进度态、首屏闪烁并按只读权限收口按钮避免误触 403。
+- **继承 v1.4.0 全套重磅能力**：SQL / JavaScript / Shell / PHP 四语言编译器级 AST 语义引擎 + 239 条分层知识库、UEBA 7~14 天主机外联自学习基线与 5 层抗误报 C2 心跳引擎、DPI 36 大类 4,489 条特征与单机 60fps 任意时间点精确回溯、聚合告警命中样本轨迹、SQLite 33 条联合覆盖索引、受限 Socket Proxy 与离线包官方数字签名校验。
 
 ---
 
@@ -232,8 +231,8 @@ flowchart LR
 .
 ├── main.sh                                # 全自动一键部署脚本
 ├── docker-compose.yml                     # 生产级双容器编排文件
-├── jingjie-offline-v1.4.0-amd64.tar.gz    # x86_64 服务器下载此包
-├── jingjie-offline-v1.4.0-arm64.tar.gz    # ARM64（鲲鹏/飞腾等）服务器下载此包
+├── jingjie-offline-v1.4.1-amd64.tar.gz    # x86_64 服务器下载此包
+├── jingjie-offline-v1.4.1-arm64.tar.gz    # ARM64（鲲鹏/飞腾等）服务器下载此包
 └── docker-offline/                        # （可选）纯断网主机未装 Docker 时放置离线 rpm/deb 包
 ```
 
@@ -251,7 +250,7 @@ sudo ./main.sh
 如需显式指定某一个离线归档包：
 
 ```bash
-sudo ./main.sh jingjie-offline-v1.4.0-amd64.tar.gz
+sudo ./main.sh jingjie-offline-v1.4.1-amd64.tar.gz
 ```
 
 `main.sh` 将全自动完成 6 个步骤：**① 识别架构并确保 Docker/Compose v2 就绪 → ② 防路径穿越/防符号链接安全解压 → ③ 校验 `SHA256SUMS` → ④ 导入离线镜像 → ⑤ 端口冲突预检与原子生成 `0600` `.env` → ⑥ 拉起双容器并等待 `healthy` 就绪**。
@@ -271,8 +270,8 @@ sudo ./main.sh jingjie-offline-v1.4.0-amd64.tar.gz
 
 ```bash
 # 解压离线交付包并校验完整性
-tar -xzf jingjie-offline-v1.4.0-amd64.tar.gz
-cd jingjie-offline-v1.4.0-amd64
+tar -xzf jingjie-offline-v1.4.1-amd64.tar.gz
+cd jingjie-offline-v1.4.1-amd64
 sha256sum -c SHA256SUMS
 
 # 二选一：运行包内一键脚本，或手工 load + compose 启动
@@ -367,7 +366,7 @@ OPENIPS_PORT=9081 OPENIPS_HTTPS_PORT=9444 sudo -E ./main.sh
 ```bash
 sudo ./main.sh upgrade
 ```
-- **纯离线包升级**：将新版本离线包（如 `jingjie-offline-v1.4.0-<架构>.tar.gz`）放入本目录，直接重新执行：
+- **纯离线包升级**：将新版本离线包（如 `jingjie-offline-v1.4.1-<架构>.tar.gz`）放入本目录，直接重新执行：
 ```bash
 sudo ./main.sh
 ```

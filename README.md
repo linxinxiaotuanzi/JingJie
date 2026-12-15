@@ -11,14 +11,14 @@
   <a href="https://openips.fondness.com.cn">🏠 Website</a> &nbsp;|&nbsp;
   <a href="https://openips.fondness.com.cn/docs">📖 Docs</a> &nbsp;|&nbsp;
   <a href="https://openips.fondness.com.cn/cloud">☁️ JingJie Cloud</a> &nbsp;|&nbsp;
-  <a href="#-whats-new-in-v140">✨ v1.4.0</a> &nbsp;|&nbsp;
+  <a href="#-whats-new-in-v141">✨ v1.4.1</a> &nbsp;|&nbsp;
   <a href="#-5-minute-quick-start">🚀 Quick Start</a> &nbsp;|&nbsp;
   <a href="#-editions--free-enterprise-trial">📦 Editions</a> &nbsp;|&nbsp;
   <a href="./README_ZH.md">🇨🇳 中文版</a>
 </p>
 
 <p>
-  <img src="https://img.shields.io/badge/Version-v1.4.0-059669?style=flat-square" alt="Version" />
+  <img src="https://img.shields.io/badge/Version-v1.4.1-059669?style=flat-square" alt="Version" />
   <img src="https://img.shields.io/badge/Platform-Linux%20amd64%20%7C%20arm64-007ec6?style=flat-square" alt="Platform" />
   <img src="https://img.shields.io/badge/Memory-%3C%201%20GB%20RAM-2ea44f?style=flat-square" alt="Memory" />
   <img src="https://img.shields.io/badge/Rules-95%2C740%2B%203D%20Catalog-6f42c1?style=flat-square" alt="Rules" />
@@ -44,12 +44,11 @@ Supporting both `x86_64 (amd64)` and `ARM64 (aarch64)` Linux servers, VMs, and i
 
 ---
 
-## ✨ What's New in v1.4.0
+## ✨ What's New in v1.4.1
 
-- **4-Language Compiler-Grade AST Semantic Engine + 10 Real-Time NDR Engines + Self-Learning UEBA Baselines**: Upgraded the Stage-2 semantic engine to a **SQL / JavaScript / Shell / PHP compiler-grade AST parser + 239 tiered rules**, integrated with 3D asset-tag context denoising to suppress cross-platform false positives automatically. Added **7–14 day per-host UEBA outbound traffic baselines** and a **5-layer anti-FP C2 Beaconing engine** (mean/median symmetry, prevalence comparison, TLS cert reputation, UEBA known-domain feedback, and tiered trusted-vendor allowlists with 1-click baseline learning).
-- **DPI Expanded to 36 Categories & 4,489 Protocol Signatures + Point-in-Time Host Visit Scrubber**: Added 15 new enterprise categories (including HR/Recruiting) plus 1,250 official IANA TCP/UDP protocols, with category capsule filtering and Top-200 site ranking. Upgraded per-host web inspection to a **60fps point-in-time cursor** (direct `HH:MM` jump such as `02:00` with `±1m/±5m/±15m/±30m` focus windows).
-- **Full-Stack Performance Boost, Aggregated Hit-Sample Trajectories & Streamlined Console IA**: Added **33 composite/covering SQLite indexes** and dual-index `UNION ALL` query rewrites across hot/cold DBs, on-demand ECharts bundling, and 60fps UI rendering across Big Screen, Alerts, and DPI timelines. Aggregated alerts now preserve **up to 10 deduplicated hit samples and exact first-to-last duration** without losing initial high-risk payloads; consolidated global bypass IPs, alert channels, and all 7 security libraries into clean, non-duplicated modules.
-- **Deep Red-Team Hardening, Strict 3-Role RBAC Closure & Supply-Chain Integrity**: Introduced a restricted Docker Socket Proxy isolating the online updater, official digital signature verification (`SHA256SUMS.sig`) for offline tarballs, frozen frontend lockfile builds, and pinned base image digests; audited and closed every strict 3-role RBAC boundary and Community / Pro / Enterprise backend feature gate.
+- **Unified 8 Core Security & Attribution Libraries + Streamlined License Console**: Consolidated the offline IPv4 GeoIP attribution library (`geoip_db`) into **Rules & Whitelisting → Libraries & Rulepacks** alongside all 7 security libraries under a single unified 3-role RBAC boundary; removed the redundant `Rulepacks & Distribution` tab from **License & Offline Packages** (retaining the compact cloud server URL bar under Activation) and streamlined the commercial rulepack status panel.
+- **Library Sync Integrity, Strict 3-Role RBAC & Frontend Polish**: Normalized version comparisons across all 8 libraries, added fail-closed minimum-size and non-JSON validation with instant in-memory hot-reload for offline GeoIP updates, hardened strict 3-role auto-backup rollback protection (`lib_manifest_ts` anti-downgrade watermark & security sync settings), fixed batch update progress states, eliminated initial layout flicker, and gated read-only check buttons to prevent accidental 403s.
+- **Includes All v1.4.0 Capabilities**: 4-language compiler-grade AST semantic engine (SQL/JS/Shell/PHP) + 239 tiered rules, 7–14 day UEBA host baselines & 5-layer anti-FP C2 Beaconing engine, DPI 36 categories / 4,489 protocols + 60fps point-in-time host visit scrubber, aggregated alert hit-sample trajectories, 33 composite SQLite indexes, restricted Docker Socket Proxy, and signed offline archives (`SHA256SUMS.sig`).
 
 ---
 
@@ -234,8 +233,8 @@ Clone this repository (or download `main.sh` and `docker-compose.yml`), then dow
 .
 ├── main.sh                                # Fully automated one-click installer
 ├── docker-compose.yml                     # Production dual-container Compose file
-├── jingjie-offline-v1.4.0-amd64.tar.gz    # For x86_64 / amd64 Linux hosts
-├── jingjie-offline-v1.4.0-arm64.tar.gz    # For ARM64 / aarch64 Linux hosts
+├── jingjie-offline-v1.4.1-amd64.tar.gz    # For x86_64 / amd64 Linux hosts
+├── jingjie-offline-v1.4.1-arm64.tar.gz    # For ARM64 / aarch64 Linux hosts
 └── docker-offline/                        # (Optional) Offline Docker RPM/DEB packages for air-gapped hosts
 ```
 
@@ -251,7 +250,7 @@ sudo ./main.sh
 To deploy a specific offline package archive explicitly:
 
 ```bash
-sudo ./main.sh jingjie-offline-v1.4.0-amd64.tar.gz
+sudo ./main.sh jingjie-offline-v1.4.1-amd64.tar.gz
 ```
 
 `main.sh` automatically executes 6 stages:
@@ -277,8 +276,8 @@ If the target server has no internet access and does not have Docker installed y
 
 ```bash
 # Unpack archive & verify SHA-256 checksums
-tar -xzf jingjie-offline-v1.4.0-amd64.tar.gz
-cd jingjie-offline-v1.4.0-amd64
+tar -xzf jingjie-offline-v1.4.1-amd64.tar.gz
+cd jingjie-offline-v1.4.1-amd64
 sha256sum -c SHA256SUMS
 
 # Either run the bundled installer or load + compose directly
@@ -373,7 +372,7 @@ OPENIPS_PORT=9081 OPENIPS_HTTPS_PORT=9444 sudo -E ./main.sh
 ```bash
 sudo ./main.sh upgrade
 ```
-- **Offline Archive Upgrade**: Drop the newer `jingjie-offline-v1.4.0-<arch>.tar.gz` into the directory and re-run:
+- **Offline Archive Upgrade**: Drop the newer `jingjie-offline-v1.4.1-<arch>.tar.gz` into the directory and re-run:
 ```bash
 sudo ./main.sh
 ```
