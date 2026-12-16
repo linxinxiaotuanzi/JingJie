@@ -11,14 +11,14 @@
   <a href="https://openips.fondness.com.cn">🏠 官方门户</a> &nbsp;|&nbsp;
   <a href="https://openips.fondness.com.cn/docs">📖 帮助文档</a> &nbsp;|&nbsp;
   <a href="https://openips.fondness.com.cn/cloud">☁️ 靖界安全云</a> &nbsp;|&nbsp;
-  <a href="#-v142-核心更新亮点">✨ v1.4.2 更新</a> &nbsp;|&nbsp;
+  <a href="#-v143-核心更新亮点">✨ v1.4.3 更新</a> &nbsp;|&nbsp;
   <a href="#-5-分钟快速部署">🚀 快速部署</a> &nbsp;|&nbsp;
-  <a href="#-四大版本梯队对比">📦 版本对比</a> &nbsp;|&nbsp;
+  <a href="#-三大版本梯队对比">📦 版本对比</a> &nbsp;|&nbsp;
   <a href="./README.md">🇺🇸 English</a>
 </p>
 
 <p>
-  <img src="https://img.shields.io/badge/Version-v1.4.2-059669?style=flat-square" alt="Version" />
+  <img src="https://img.shields.io/badge/Version-v1.4.3-059669?style=flat-square" alt="Version" />
   <img src="https://img.shields.io/badge/Platform-Linux%20amd64%20%7C%20arm64-007ec6?style=flat-square" alt="Platform" />
   <img src="https://img.shields.io/badge/Memory-%3C%201%20GB%20RAM-2ea44f?style=flat-square" alt="Memory" />
   <img src="https://img.shields.io/badge/Rules-95%2C740%2B%203D%20Catalog-6f42c1?style=flat-square" alt="Rules" />
@@ -42,11 +42,15 @@
 
 ---
 
-## ✨ v1.4.2 核心更新亮点
+## ✨ v1.4.3 核心更新亮点
 
-- **在线一键更新受限代理热修复（必升补丁）**：修复控制台一键在线升级切换 `jingjie-engine` 时，受限代理容器（`jingjie-docker-proxy`）拦截检测引擎镜像自带的 4 个匿名卷（`/etc/suricata`、`/var/lib/suricata`、`/var/log/suricata`、`/var/run/suricata`）导致返回 `HTTP 403` 并自动回滚的问题；在零放宽宿主机路径与特权约束前提下实现 `updater` 主动剥离与 `docker-proxy` 精准放行双向兼容。
-- **8 大核心特征库统一归口与三权闭环（继承 v1.4.1）**：离线 IPv4 归属地库（`geoip_db`）统一归口至「警报规则与加白 → 特征库与规则包」并补齐下载完整性校验与内存热加载；移除授权页冗余过渡分栏、精简商业规则包面板并加固严格三权分立与自动备份回滚保护。
-- **完整继承 v1.4.0 全栈安全能力**：SQL / JavaScript / Shell / PHP 四语言编译器级 AST 语义引擎 + 239 条分层知识库、UEBA 自学习流量基线、C2 心跳五层抗误报引擎、DPI 36 大类 4,489 条特征与单机 60fps 任意时间点精确回溯、聚合告警命中样本轨迹与 SQLite 33 条联合覆盖索引。
+- **检测引擎规则加载闭环自愈与实载监控（强烈推荐升级）**：
+  - 彻底修复两处高危“静默不告警”生产隐患：① 引擎容器重启复用同一 PID 导致 9.5 万+ 商业规则与 O(1) IOC 数据集未自动重灌（现升级为 `pid + started_at_unix + uptime_seconds` 高水位追踪 + **基于引擎真实 `rules_loaded` 的 5 秒漂移闭环自愈**）；② 27 万+ 威胁情报编译 `hashsize 131072` 超出 Suricata 8.0 默认 `65536` 上限报错（已安全锁顶并自动为存量 `suricata.yaml` 幂等补齐 `datasets.limits` 限额，消除冷启动 `rohash` 空桩报错）。
+  - 态势大盘升级为如实展示**引擎内存实载规则数**与扣除全局禁用后的真实生效数，发生实载不足或加载失败时即时高亮预警。
+- **三档版本体系精简与全版本不限资产台账**：全面放开社区版 / 专业版 Pro / 企业版的资产台账、部门管理与 CSV 批量导入（不限条数），最大化资产上下文联动降噪精准度；将「AI 渗透检测」与「AI 反制诱饵迷宫」统一归口企业版。
+- **误报加白去重与单次热重载批量恢复检测**：修复单条重复加白导致点击「恢复检测」删不干净的 Bug，启动迁移自动清理历史重复记录并建立唯一索引；在「全局禁用规则」与「IP 加白」列表补齐多选批量恢复、一键全部恢复与行级加载防连点反馈。
+- **控制台体验与语义检出增强**：修复左侧边栏底部 `admin` 用户名截断问题；自动清理升级至新版本后残留的过期在线更新回滚红条；进一步强化二阶语义引擎对实战 PoC 载荷的检出覆盖。
+- **完整继承 v1.4.2 / v1.4.1 / v1.4.0 全栈能力**：受限代理一键在线升级兼容修复、8 大核心特征库统一归口、四语言 AST 语义引擎、UEBA 自学习基线、C2 五层抗误报与 36 大类 4,489 条 DPI 协议识别。
 
 ---
 
@@ -231,8 +235,8 @@ flowchart LR
 .
 ├── main.sh                                # 全自动一键部署脚本
 ├── docker-compose.yml                     # 生产级双容器编排文件
-├── jingjie-offline-v1.4.2-amd64.tar.gz    # x86_64 服务器下载此包
-├── jingjie-offline-v1.4.2-arm64.tar.gz    # ARM64（鲲鹏/飞腾等）服务器下载此包
+├── jingjie-offline-v1.4.3-amd64.tar.gz    # x86_64 服务器下载此包
+├── jingjie-offline-v1.4.3-arm64.tar.gz    # ARM64（鲲鹏/飞腾等）服务器下载此包
 └── docker-offline/                        # （可选）纯断网主机未装 Docker 时放置离线 rpm/deb 包
 ```
 
@@ -250,7 +254,7 @@ sudo ./main.sh
 如需显式指定某一个离线归档包：
 
 ```bash
-sudo ./main.sh jingjie-offline-v1.4.2-amd64.tar.gz
+sudo ./main.sh jingjie-offline-v1.4.3-amd64.tar.gz
 ```
 
 `main.sh` 将全自动完成 6 个步骤：**① 识别架构并确保 Docker/Compose v2 就绪 → ② 防路径穿越/防符号链接安全解压 → ③ 校验 `SHA256SUMS` → ④ 导入离线镜像 → ⑤ 端口冲突预检与原子生成 `0600` `.env` → ⑥ 拉起双容器并等待 `healthy` 就绪**。
@@ -270,8 +274,8 @@ sudo ./main.sh jingjie-offline-v1.4.2-amd64.tar.gz
 
 ```bash
 # 解压离线交付包并校验完整性
-tar -xzf jingjie-offline-v1.4.2-amd64.tar.gz
-cd jingjie-offline-v1.4.2-amd64
+tar -xzf jingjie-offline-v1.4.3-amd64.tar.gz
+cd jingjie-offline-v1.4.3-amd64
 sha256sum -c SHA256SUMS
 
 # 二选一：运行包内一键脚本，或手工 load + compose 启动
@@ -308,18 +312,17 @@ docker load -i images.tar.gz && docker compose up -d
 
 ---
 
-## 📦 四大版本梯队对比
+## 📦 三大版本梯队对比
 
-**靖界**全系列基于同一套深度加固离线镜像交付，未导入商业授权前默认免费运行**社区版**，通过 `.lic` 授权文件即可秒级解锁对应版本能力：
+**靖界**全系列基于同一套深度加固离线镜像交付，未导入商业授权前默认永久免费运行**社区版**，**全版本不限资产台账**，通过 `.lic` 授权文件即可秒级解锁对应版本能力：
 
 | 版本档位 | 适用定位 | 核心能力与权益 |
 | :--- | :--- | :--- |
-| **社区版（永久免费）** | 个人极客、安全研究、小微旁路监测 | 旁路 IDS、实时告警、**AI 一键研判（自备 Key / Ollama）**、**手动封禁/解封源 IP**、**流量文件还原**、**应用协议识别（DPI）**、**SOC 态势指挥大屏（官方品牌标识）**、单条三档 PCAP 精准切包、离线 PCAP 拖拽分析、自定义规则与一键加白、基础语义复核 |
-| **企业体验版（推广免费 30 天）** 🔥 | **PoC 评测、蓝队体验、渠道演示首选** | **免费解锁企业级全套核心功能**（串联双网卡 IPS、攻击链、精准流量导出、DPI 防泄密、18 类协议审计、双模 HTTPS 解密、AI 渗透对抗、等保 2.0 合规中心、真三权分立、SIEM 等），配套社区版规则/情报库 |
-| **专业版 Pro** | 企业实战防守、护网重保日常运营 | 解锁 **9.5 万级商业规则库**每日按机加密同步、**32 万+ 商业威胁情报**订阅、全网协同联防、串联双网卡 IPS 硬阻断、精准流量切包、SOAR 联动、部门报表定时推送与 AI 研判；支持在 [靖界安全云](https://openips.fondness.com.cn/cloud) **微信扫码在线购买（3 个月起售 ¥1,500/季 · 年付 ¥4,999/年 · 可选 ¥1,200/年 1 对 1 远程响应与等保辅导）**，付款后 **7×24 自动立即签发 `.lic`** |
-| **企业合规版 / 硬件盒子** | 政企/医院/高校等保过审、纯断网专网、集成商 OEM | 包含专业版全部能力 + **等保 2.0 合规中心、真三权分立、企业级 NDR、AI 渗透反制、纯内网离线一机一密签名 `.pkg` 升级包、OEM 深度白标定制**；通过官网/安全云 **「采购咨询」** 定制报价，支持对公转账、正式合同与增值税专用发票 |
+| **社区版（永久免费）** | 个人极客、安全研究、中小团队旁路监测 | 旁路 IDS、实时告警与聚合样本轨迹、**不限资产台账（含部门管理、CIDR/CSV 批量导入与上下文降噪）**、**AI 单条研判（自备 Key / Ollama）**、**手动封禁/解封源 IP**、**流量文件还原**、**基础 DPI 应用识别**、**SOC 态势指挥大屏（官方品牌）**、单条 PCAP 切包、离线 PCAP 拖拽分析、5.1 万+ 开源规则、45 条基础语义、50 条自建 IOC 与安全云免费社区离线 `.pkg` |
+| **专业版 Pro** | 企业实战防守、自动防御与取证提效 | 解锁 **9.5 万+ Pro 商业规则**每日按机加密同步、**43 万+ 商业威胁情报（不限条数）** 与全网联防、**158 条 4 语言 AST 高阶语义**、**串联双网卡 IPS + 阈值自动封禁 + SOAR**、**双模 HTTPS 解密**、**攻击链与攻击结果判定**、**精准流量检索与批量切包**、**部门安全报表导出**、不限资产 / 5 账号 / 180 天留存；支持在 [靖界安全云](https://openips.fondness.com.cn/cloud) **微信扫码在线购买（3 个月起售 ¥1,500/季 · 年付 ¥4,999/年）**，付款后 **7×24 自动立即签发 `.lic`** |
+| **企业合规版 / 硬件盒子** | 政企/医院/高校等保过审、护网、纯断网专网与 OEM | 包含专业版全部能力 + **9.5 万+ 全量护网专项规则与纯内网一机一密商业离线 `.pkg`**、**等保 2.0 合规中心 + 真三权分立 + SIEM/Syslog**、**纯 Go 10 大 NDR 行为引擎 + UEBA 自学习流量基线**、**AI 自动化渗透检测 + `:9088` 迷宫蜜罐反制**、**4,489 款（36 大类）全量 DPI + 239 条全量语义 + DLP 48 条**、**多探针中心纳管**、**OEM 深度白标定制**与不限资产/账号/365 天留存 |
 
-> **自助开通与一键在线激活**：部署完成后，在控制台「商业授权与升级」导出本机加密 `.req` 硬件请求文件，前往 [靖界安全云](https://openips.fondness.com.cn/cloud) 即可免费申领 **企业体验版** 或微信扫码购买 **专业版 Pro**；签发后联网设备点击 **「在线获取已签发授权」** 即可 1 秒自动激活（详细图文指引见 [官方帮助文档](https://openips.fondness.com.cn/docs)）。
+> **限时 30 天企业版免费试用 & 一键激活**：部署完成后，在控制台「授权与离线特征包」导出本机加密 `.req` 硬件请求文件，前往 [靖界安全云](https://openips.fondness.com.cn/cloud) 即可**免费申领 30 天企业版试用授权**（完整体验串联 IPS、UEBA、10 大 NDR、AI 反制、等保三权与多探针；试用期锁定社区规则/50 IOC 轨，不含商业离线包与 OEM）或微信扫码购买 **专业版 Pro**；签发后联网设备点击 **「在线获取已签发授权」** 即可 1 秒自动激活（详见 [官方帮助文档](https://openips.fondness.com.cn/docs)）。
 
 ---
 
@@ -366,7 +369,7 @@ OPENIPS_PORT=9081 OPENIPS_HTTPS_PORT=9444 sudo -E ./main.sh
 ```bash
 sudo ./main.sh upgrade
 ```
-- **纯离线包升级**：将新版本离线包（如 `jingjie-offline-v1.4.2-<架构>.tar.gz`）放入本目录，直接重新执行：
+- **纯离线包升级**：将新版本离线包（如 `jingjie-offline-v1.4.3-<架构>.tar.gz`）放入本目录，直接重新执行：
 ```bash
 sudo ./main.sh
 ```

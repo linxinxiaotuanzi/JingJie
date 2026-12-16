@@ -11,14 +11,14 @@
   <a href="https://openips.fondness.com.cn">🏠 Website</a> &nbsp;|&nbsp;
   <a href="https://openips.fondness.com.cn/docs">📖 Docs</a> &nbsp;|&nbsp;
   <a href="https://openips.fondness.com.cn/cloud">☁️ JingJie Cloud</a> &nbsp;|&nbsp;
-  <a href="#-whats-new-in-v142">✨ v1.4.2</a> &nbsp;|&nbsp;
+  <a href="#-whats-new-in-v143">✨ v1.4.3</a> &nbsp;|&nbsp;
   <a href="#-5-minute-quick-start">🚀 Quick Start</a> &nbsp;|&nbsp;
-  <a href="#-editions--free-enterprise-trial">📦 Editions</a> &nbsp;|&nbsp;
+  <a href="#-editions--free-30-day-enterprise-trial">📦 Editions</a> &nbsp;|&nbsp;
   <a href="./README_ZH.md">🇨🇳 中文版</a>
 </p>
 
 <p>
-  <img src="https://img.shields.io/badge/Version-v1.4.2-059669?style=flat-square" alt="Version" />
+  <img src="https://img.shields.io/badge/Version-v1.4.3-059669?style=flat-square" alt="Version" />
   <img src="https://img.shields.io/badge/Platform-Linux%20amd64%20%7C%20arm64-007ec6?style=flat-square" alt="Platform" />
   <img src="https://img.shields.io/badge/Memory-%3C%201%20GB%20RAM-2ea44f?style=flat-square" alt="Memory" />
   <img src="https://img.shields.io/badge/Rules-95%2C740%2B%203D%20Catalog-6f42c1?style=flat-square" alt="Rules" />
@@ -44,11 +44,15 @@ Supporting both `x86_64 (amd64)` and `ARM64 (aarch64)` Linux servers, VMs, and i
 
 ---
 
-## ✨ What's New in v1.4.2
+## ✨ What's New in v1.4.3
 
-- **Online 1-Click Upgrade Hotfix (Recommended)**: Fixed an issue where `jingjie-docker-proxy` blocked the 4 anonymous Docker `VOLUME` mounts auto-materialized by the base engine image (`/etc/suricata`, `/var/lib/suricata`, `/var/log/suricata`, `/var/run/suricata`) with `HTTP 403` during console online upgrades, triggering an automatic rollback. Implemented dual-side compatibility (`jingjie-updater` strips stale engine anonymous mounts while `jingjie-docker-proxy` strictly allowlists 64-hex anonymous volumes only for those 4 engine paths with zero host-bind relaxation).
-- **Unified 8 Core Libraries & Strict 3-Role RBAC (from v1.4.1)**: Consolidated offline IPv4 GeoIP (`geoip_db`) into **Rules & Whitelisting → Libraries & Rulepacks** with fail-closed integrity validation and hot reload, removed the redundant `Rulepacks & Distribution` tab, and hardened strict 3-role auto-backup rollback protection.
-- **Includes All v1.4.0 Capabilities**: 4-language compiler-grade AST semantic engine + 239 tiered rules, UEBA host baselines & 5-layer anti-FP C2 Beaconing engine, DPI 36 categories / 4,489 protocols + 60fps point-in-time host visit scrubber, aggregated hit-sample trajectories, and 33 composite SQLite indexes.
+- **Detection Engine Hydration Self-Healing & True Loaded-Rule Telemetry (Recommended)**:
+  - Fixed two production silent-miss edge cases: (1) container restart PID reuse causing commercial rules & O(1) IOC datasets not to re-hydrate (now tracked by `pid + started_at_unix + uptime_seconds` high-water mark plus **closed-loop live `rules_loaded` drift auto-rehydration**); (2) large 270K+ IOC hash tables exceeding the Suricata 8.0 default `single-hashsize` ceiling (`65536`), now safely bounded with automatic `datasets.limits` migration for existing `suricata.yaml` deployments and cold-boot `rohash` sentinel stubs.
+  - Upgraded the Dashboard engine status header to report **real live Suricata `rules_loaded`** alongside effective enabled rules (deducting globally disabled SIDs), with instant warning badges on rule load drift or parse failures.
+- **Refined 3-Tier Edition Model & Unlimited Assets Across All Editions**: Unlocked unlimited Asset Inventory, Department Management, and CSV bulk import across **Community / Pro / Enterprise** to maximize asset-context false-positive denoising accuracy; unified `AI Pentest Detection` and `AI Counter-Deception Maze` under Enterprise.
+- **Global Rule Suppression Deduplication & Batch Restore**: Eliminated duplicate `(sid, track, ip)` suppress entries, added single-reload batch restore (`POST /api/v1/suppress/batch-delete`) with checkboxes and per-row loading feedback in both Global Disabled Rules and IP Whitelist views.
+- **UX & Upgrade Polish**: Fixed left-sidebar footer username truncation (`admin`), auto-cleared obsolete `rolled_back`/`failed` updater status banners after upgrading to newer versions, and strengthened Stage-2 semantic detection coverage across real-world exploit payloads.
+- **Includes All v1.4.2 / v1.4.1 / v1.4.0 Capabilities**: Online 1-click upgrade compatibility through restricted `jingjie-docker-proxy`, unified 8 core libraries, 4-language AST semantic engine, UEBA host baselines, 5-layer anti-FP C2 Beaconing engine, and DPI 36 categories / 4,489 protocols.
 
 ---
 
@@ -233,8 +237,8 @@ Clone this repository (or download `main.sh` and `docker-compose.yml`), then dow
 .
 ├── main.sh                                # Fully automated one-click installer
 ├── docker-compose.yml                     # Production dual-container Compose file
-├── jingjie-offline-v1.4.2-amd64.tar.gz    # For x86_64 / amd64 Linux hosts
-├── jingjie-offline-v1.4.2-arm64.tar.gz    # For ARM64 / aarch64 Linux hosts
+├── jingjie-offline-v1.4.3-amd64.tar.gz    # For x86_64 / amd64 Linux hosts
+├── jingjie-offline-v1.4.3-arm64.tar.gz    # For ARM64 / aarch64 Linux hosts
 └── docker-offline/                        # (Optional) Offline Docker RPM/DEB packages for air-gapped hosts
 ```
 
@@ -250,7 +254,7 @@ sudo ./main.sh
 To deploy a specific offline package archive explicitly:
 
 ```bash
-sudo ./main.sh jingjie-offline-v1.4.2-amd64.tar.gz
+sudo ./main.sh jingjie-offline-v1.4.3-amd64.tar.gz
 ```
 
 `main.sh` automatically executes 6 stages:
@@ -276,8 +280,8 @@ If the target server has no internet access and does not have Docker installed y
 
 ```bash
 # Unpack archive & verify SHA-256 checksums
-tar -xzf jingjie-offline-v1.4.2-amd64.tar.gz
-cd jingjie-offline-v1.4.2-amd64
+tar -xzf jingjie-offline-v1.4.3-amd64.tar.gz
+cd jingjie-offline-v1.4.3-amd64
 sha256sum -c SHA256SUMS
 
 # Either run the bundled installer or load + compose directly
@@ -314,18 +318,17 @@ JingJie ships with three pre-configured Separation-of-Duties accounts (also docu
 
 ---
 
-## 📦 Editions & Free Enterprise Trial
+## 📦 Editions & Free 30-Day Enterprise Trial
 
-All editions run on the exact same hardened offline container images. Out of the box, JingJie runs as the **forever-free Community Edition** and unlocks higher tiers instantly via a `.lic` license file:
+All editions run on the exact same hardened offline container images with **unlimited internal assets across every tier** (maximizing asset-context false-positive denoising). Out of the box, JingJie runs as the **forever-free Community Edition** and unlocks higher tiers instantly via a signed `.lic` license file:
 
 | Edition | Best For | Included Capabilities |
 | :--- | :--- | :--- |
-| **Community (Free Forever)** | Security researchers, labs, small perimeter monitoring | Out-of-band IDS, real-time alerts, **AI One-Click Triage (BYO API Key / Ollama)**, **Manual Source IP Block/Unblock**, **Traffic File Restoration**, **Application Protocol Identification (DPI)**, **SOC Command Big Screen (Official Branding)**, 3-tier PCAP slicing, offline PCAP drag-and-drop analysis, custom rules & whitelisting, basic semantic check |
-| **Enterprise Trial (Free 30-Day Promo)** 🔥 | **PoC evaluations, blue teams, partner demos** | **Unlocks ALL Enterprise platform features for free** (Inline Dual-NIC IPS, Kill Chain, Precision PCAP Export, DPI-DLP, 18-Protocol Audit, Dual-Mode HTTPS Decryption, Counter-AI, Compliance Center, 3-Role RBAC, SIEM), paired with Community rule & intel feeds |
-| **Pro Edition** | Enterprise active defense & SOC operations | Unlocks daily per-device encrypted sync for **95K+ commercial rules** & **324K+ commercial threat intel**, Crowd Threat Intel, Inline Dual-NIC IPS blocking, Precision PCAP Export, SOAR firewall integration, scheduled department reports & AI triage; self-service purchase on [JingJie Cloud](https://openips.fondness.com.cn/cloud) (**¥1,500/quarter min · ¥4,999/year · optional ¥1,200/year 1-on-1 support**) with **24×7 automatic `.lic` issuance** |
-| **Enterprise Compliance / Appliance** | Government, healthcare, universities, air-gapped networks & OEM | Everything in Pro + **MLPS 2.0 Compliance Center, strict 3-Role RBAC, Enterprise NDR, Counter-AI Active Deception, air-gapped per-device encrypted `.pkg` updates, deep OEM white-labeling**, corporate contracts/invoices & hardware appliance delivery via **Procurement Consultation** |
+| **Community (Free Forever)** | Security researchers, labs, small perimeter monitoring | Out-of-band IDS, real-time alerts & hit-sample trajectories, **unlimited asset inventory & department CSV import**, **AI single-alert triage (BYO API Key / Ollama)**, **manual source IP block/unblock**, **traffic file restoration**, **basic DPI**, **SOC Command Big Screen (official branding)**, single-alert PCAP slicing, offline PCAP drag-and-drop analysis, 51K+ open rules, 45 basic semantic rules, 50 custom IOCs & free offline community `.pkg` |
+| **Pro Edition** | Enterprise active defense & forensics productivity | Unlocks daily per-device encrypted sync for **95K+ Pro commercial rules**, **436K+ commercial threat intel (unlimited IOCs)** & Crowd Defense, **158 4-language AST semantic rules**, **Inline Dual-NIC IPS + threshold auto-block + SOAR**, **Dual-Mode HTTPS Decryption**, **Attack Chain & compromise classification**, **Precision PCAP search & batch slicing**, **scheduled department reports**, unlimited assets / 5 users / 180-day retention; self-service purchase on [JingJie Cloud](https://openips.fondness.com.cn/cloud) (**¥1,500/quarter · ¥4,999/year**) with **24×7 automatic `.lic` issuance** |
+| **Enterprise Compliance / Appliance** | Government, healthcare, universities, air-gapped networks & OEM | Everything in Pro + **full enterprise/exercise rules & air-gapped per-device encrypted `.pkg` upgrades**, **MLPS 2.0 Compliance Center + strict 3-Role RBAC + SIEM/Syslog**, **10 Pure-Go NDR behavioral engines + UEBA self-learning baselines**, **AI Automated Pentest Detection + `:9088` Counter-AI Deception Maze**, **4,489 DPI apps (36 categories) + 239 semantic rules + 48 DLP rules**, **Multi-Sensor Fleet Management**, **OEM deep white-labeling**, unlimited assets/users & 365-day retention |
 
-> **Self-Service Activation & One-Click Online Pull**: Export your host's encrypted `.req` hardware file from **License & Updates**, submit it on [JingJie Cloud](https://openips.fondness.com.cn/cloud) for a free **Enterprise Trial** or instant **Pro Edition** license, then click **Pull Issued License** in the console to activate automatically (see [Help Docs](https://openips.fondness.com.cn/docs)).
+> **Free 30-Day Enterprise Trial & One-Click Pull**: Export your host's encrypted `.req` hardware file from **License & Updates**, submit it on [JingJie Cloud](https://openips.fondness.com.cn/cloud) to claim a **free 30-day Enterprise Trial** (evaluates Inline IPS, UEBA, 10 NDR engines, Counter-AI, Compliance, 3-Role RBAC & Fleet Management on the Community rule/50-IOC track; excludes commercial offline `.pkg` and OEM) or purchase **Pro Edition**, then click **Pull Issued License** to activate automatically (see [Help Docs](https://openips.fondness.com.cn/docs)).
 
 ---
 
@@ -372,7 +375,7 @@ OPENIPS_PORT=9081 OPENIPS_HTTPS_PORT=9444 sudo -E ./main.sh
 ```bash
 sudo ./main.sh upgrade
 ```
-- **Offline Archive Upgrade**: Drop the newer `jingjie-offline-v1.4.2-<arch>.tar.gz` into the directory and re-run:
+- **Offline Archive Upgrade**: Drop the newer `jingjie-offline-v1.4.3-<arch>.tar.gz` into the directory and re-run:
 ```bash
 sudo ./main.sh
 ```
