@@ -11,14 +11,14 @@
   <a href="https://openips.fondness.com.cn">🏠 Website</a> &nbsp;|&nbsp;
   <a href="https://openips.fondness.com.cn/docs">📖 Docs</a> &nbsp;|&nbsp;
   <a href="https://openips.fondness.com.cn/cloud">☁️ JingJie Cloud</a> &nbsp;|&nbsp;
-  <a href="#-whats-new-in-v141">✨ v1.4.1</a> &nbsp;|&nbsp;
+  <a href="#-whats-new-in-v142">✨ v1.4.2</a> &nbsp;|&nbsp;
   <a href="#-5-minute-quick-start">🚀 Quick Start</a> &nbsp;|&nbsp;
   <a href="#-editions--free-enterprise-trial">📦 Editions</a> &nbsp;|&nbsp;
   <a href="./README_ZH.md">🇨🇳 中文版</a>
 </p>
 
 <p>
-  <img src="https://img.shields.io/badge/Version-v1.4.1-059669?style=flat-square" alt="Version" />
+  <img src="https://img.shields.io/badge/Version-v1.4.2-059669?style=flat-square" alt="Version" />
   <img src="https://img.shields.io/badge/Platform-Linux%20amd64%20%7C%20arm64-007ec6?style=flat-square" alt="Platform" />
   <img src="https://img.shields.io/badge/Memory-%3C%201%20GB%20RAM-2ea44f?style=flat-square" alt="Memory" />
   <img src="https://img.shields.io/badge/Rules-95%2C740%2B%203D%20Catalog-6f42c1?style=flat-square" alt="Rules" />
@@ -44,11 +44,11 @@ Supporting both `x86_64 (amd64)` and `ARM64 (aarch64)` Linux servers, VMs, and i
 
 ---
 
-## ✨ What's New in v1.4.1
+## ✨ What's New in v1.4.2
 
-- **Unified 8 Core Security & Attribution Libraries + Streamlined License Console**: Consolidated the offline IPv4 GeoIP attribution library (`geoip_db`) into **Rules & Whitelisting → Libraries & Rulepacks** alongside all 7 security libraries under a single unified 3-role RBAC boundary; removed the redundant `Rulepacks & Distribution` tab from **License & Offline Packages** (retaining the compact cloud server URL bar under Activation) and streamlined the commercial rulepack status panel.
-- **Library Sync Integrity, Strict 3-Role RBAC & Frontend Polish**: Normalized version comparisons across all 8 libraries, added fail-closed minimum-size and non-JSON validation with instant in-memory hot-reload for offline GeoIP updates, hardened strict 3-role auto-backup rollback protection (`lib_manifest_ts` anti-downgrade watermark & security sync settings), fixed batch update progress states, eliminated initial layout flicker, and gated read-only check buttons to prevent accidental 403s.
-- **Includes All v1.4.0 Capabilities**: 4-language compiler-grade AST semantic engine (SQL/JS/Shell/PHP) + 239 tiered rules, 7–14 day UEBA host baselines & 5-layer anti-FP C2 Beaconing engine, DPI 36 categories / 4,489 protocols + 60fps point-in-time host visit scrubber, aggregated alert hit-sample trajectories, 33 composite SQLite indexes, restricted Docker Socket Proxy, and signed offline archives (`SHA256SUMS.sig`).
+- **Online 1-Click Upgrade Hotfix (Recommended)**: Fixed an issue where `jingjie-docker-proxy` blocked the 4 anonymous Docker `VOLUME` mounts auto-materialized by the base engine image (`/etc/suricata`, `/var/lib/suricata`, `/var/log/suricata`, `/var/run/suricata`) with `HTTP 403` during console online upgrades, triggering an automatic rollback. Implemented dual-side compatibility (`jingjie-updater` strips stale engine anonymous mounts while `jingjie-docker-proxy` strictly allowlists 64-hex anonymous volumes only for those 4 engine paths with zero host-bind relaxation).
+- **Unified 8 Core Libraries & Strict 3-Role RBAC (from v1.4.1)**: Consolidated offline IPv4 GeoIP (`geoip_db`) into **Rules & Whitelisting → Libraries & Rulepacks** with fail-closed integrity validation and hot reload, removed the redundant `Rulepacks & Distribution` tab, and hardened strict 3-role auto-backup rollback protection.
+- **Includes All v1.4.0 Capabilities**: 4-language compiler-grade AST semantic engine + 239 tiered rules, UEBA host baselines & 5-layer anti-FP C2 Beaconing engine, DPI 36 categories / 4,489 protocols + 60fps point-in-time host visit scrubber, aggregated hit-sample trajectories, and 33 composite SQLite indexes.
 
 ---
 
@@ -233,8 +233,8 @@ Clone this repository (or download `main.sh` and `docker-compose.yml`), then dow
 .
 ├── main.sh                                # Fully automated one-click installer
 ├── docker-compose.yml                     # Production dual-container Compose file
-├── jingjie-offline-v1.4.1-amd64.tar.gz    # For x86_64 / amd64 Linux hosts
-├── jingjie-offline-v1.4.1-arm64.tar.gz    # For ARM64 / aarch64 Linux hosts
+├── jingjie-offline-v1.4.2-amd64.tar.gz    # For x86_64 / amd64 Linux hosts
+├── jingjie-offline-v1.4.2-arm64.tar.gz    # For ARM64 / aarch64 Linux hosts
 └── docker-offline/                        # (Optional) Offline Docker RPM/DEB packages for air-gapped hosts
 ```
 
@@ -250,7 +250,7 @@ sudo ./main.sh
 To deploy a specific offline package archive explicitly:
 
 ```bash
-sudo ./main.sh jingjie-offline-v1.4.1-amd64.tar.gz
+sudo ./main.sh jingjie-offline-v1.4.2-amd64.tar.gz
 ```
 
 `main.sh` automatically executes 6 stages:
@@ -276,8 +276,8 @@ If the target server has no internet access and does not have Docker installed y
 
 ```bash
 # Unpack archive & verify SHA-256 checksums
-tar -xzf jingjie-offline-v1.4.1-amd64.tar.gz
-cd jingjie-offline-v1.4.1-amd64
+tar -xzf jingjie-offline-v1.4.2-amd64.tar.gz
+cd jingjie-offline-v1.4.2-amd64
 sha256sum -c SHA256SUMS
 
 # Either run the bundled installer or load + compose directly
@@ -372,7 +372,7 @@ OPENIPS_PORT=9081 OPENIPS_HTTPS_PORT=9444 sudo -E ./main.sh
 ```bash
 sudo ./main.sh upgrade
 ```
-- **Offline Archive Upgrade**: Drop the newer `jingjie-offline-v1.4.1-<arch>.tar.gz` into the directory and re-run:
+- **Offline Archive Upgrade**: Drop the newer `jingjie-offline-v1.4.2-<arch>.tar.gz` into the directory and re-run:
 ```bash
 sudo ./main.sh
 ```
