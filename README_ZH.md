@@ -11,14 +11,14 @@
   <a href="https://openips.fondness.com.cn">🏠 官方门户</a> &nbsp;|&nbsp;
   <a href="https://openips.fondness.com.cn/docs">📖 帮助文档</a> &nbsp;|&nbsp;
   <a href="https://openips.fondness.com.cn/cloud">☁️ 靖界安全云</a> &nbsp;|&nbsp;
-  <a href="#-v143-核心更新亮点">✨ v1.4.3 更新</a> &nbsp;|&nbsp;
+  <a href="#-v144-核心更新亮点">✨ v1.4.4 更新</a> &nbsp;|&nbsp;
   <a href="#-5-分钟快速部署">🚀 快速部署</a> &nbsp;|&nbsp;
   <a href="#-三大版本梯队对比">📦 版本对比</a> &nbsp;|&nbsp;
   <a href="./README.md">🇺🇸 English</a>
 </p>
 
 <p>
-  <img src="https://img.shields.io/badge/Version-v1.4.3-059669?style=flat-square" alt="Version" />
+  <img src="https://img.shields.io/badge/Version-v1.4.4-059669?style=flat-square" alt="Version" />
   <img src="https://img.shields.io/badge/Platform-Linux%20amd64%20%7C%20arm64-007ec6?style=flat-square" alt="Platform" />
   <img src="https://img.shields.io/badge/Memory-%3C%201%20GB%20RAM-2ea44f?style=flat-square" alt="Memory" />
   <img src="https://img.shields.io/badge/Rules-95%2C740%2B%203D%20Catalog-6f42c1?style=flat-square" alt="Rules" />
@@ -42,15 +42,16 @@
 
 ---
 
-## ✨ v1.4.3 核心更新亮点
+## ✨ v1.4.4 核心更新亮点
 
-- **检测引擎规则加载闭环自愈与实载监控（强烈推荐升级）**：
-  - 彻底修复两处高危“静默不告警”生产隐患：① 引擎容器重启复用同一 PID 导致 9.5 万+ 商业规则与 O(1) IOC 数据集未自动重灌（现升级为 `pid + started_at_unix + uptime_seconds` 高水位追踪 + **基于引擎真实 `rules_loaded` 的 5 秒漂移闭环自愈**）；② 27 万+ 威胁情报编译 `hashsize 131072` 超出 Suricata 8.0 默认 `65536` 上限报错（已安全锁顶并自动为存量 `suricata.yaml` 幂等补齐 `datasets.limits` 限额，消除冷启动 `rohash` 空桩报错）。
-  - 态势大盘升级为如实展示**引擎内存实载规则数**与扣除全局禁用后的真实生效数，发生实载不足或加载失败时即时高亮预警。
-- **三档版本体系精简与全版本不限资产台账**：全面放开社区版 / 专业版 Pro / 企业版的资产台账、部门管理与 CSV 批量导入（不限条数），最大化资产上下文联动降噪精准度；将「AI 渗透检测」与「AI 反制诱饵迷宫」统一归口企业版。
-- **误报加白去重与单次热重载批量恢复检测**：修复单条重复加白导致点击「恢复检测」删不干净的 Bug，启动迁移自动清理历史重复记录并建立唯一索引；在「全局禁用规则」与「IP 加白」列表补齐多选批量恢复、一键全部恢复与行级加载防连点反馈。
-- **控制台体验与语义检出增强**：修复左侧边栏底部 `admin` 用户名截断问题；自动清理升级至新版本后残留的过期在线更新回滚红条；进一步强化二阶语义引擎对实战 PoC 载荷的检出覆盖。
-- **完整继承 v1.4.2 / v1.4.1 / v1.4.0 全栈能力**：受限代理一键在线升级兼容修复、8 大核心特征库统一归口、四语言 AST 语义引擎、UEBA 自学习基线、C2 五层抗误报与 36 大类 4,489 条 DPI 协议识别。
+- **语义双内核架构升级（纯算法固封 + 商业语义规则云端/离线热下发）**：
+  - 将四语言 AST 语法树解析器、多层解码状态机、10 套联合评分引擎、22 类非 HTTP 协议引擎与 45 条社区基础种子固封在强混淆运行时中，商业 Pro/企业语义特征（全量三轨 247 条）全面切换为加密云端热同步与纯内网一机一密 `.pkg` 离线封装下发，并引入行级绑定静态加密防篡改保护，后续追新漏洞与 0day/Nday 覆盖无需升级软件即可秒级生效。
+- **红队渗透、反篡改与 OWASP Top 10 全栈深度安全加固**：
+  - 加固宿主机硬件指纹校验防目录级跨 sysfs 与堆叠挂载伪造、升级运行期防篡改与白名单清理策略、收紧受限更新代理容器创建边界，并全量收口 29 处接口内部报错脱敏。
+  - 强化 `HOME_NET`/`EXTERNAL_NET` 严格语法校验防配置注入、补齐下载/WS 票据单用户配额与限流、闭合等保打印预览 `<style>` 边缘 mXSS 并为离线 HTML 报表内嵌 CSP 防护、对齐受信任 HTTPS 反代 CORS 与 WebSocket Origin 校验、统一协同联防配置 SSRF 防护。
+- **全功能细节打磨与非交互升级加固**：
+  - 修复两轮全量复测检出的 40+ 项控制台交互、DPI×IOC 联动与双模式权限细节问题；升级脚本补齐纯内存卷平滑迁移与非交互防卡死保护（绝不触碰持久化业务数据卷）。
+- **完整继承 v1.4.3 / v1.4.2 / v1.4.1 / v1.4.0 全栈能力**：检测引擎实载规则 5 秒漂移闭环自愈、三档版本全开放不限资产台账、误报加白去重与批量恢复、四语言 AST 语义引擎、UEBA 自学习基线、C2 五层抗误报与 36 大类 4,489 条 DPI 协议识别。
 
 ---
 
@@ -235,8 +236,8 @@ flowchart LR
 .
 ├── main.sh                                # 全自动一键部署脚本
 ├── docker-compose.yml                     # 生产级双容器编排文件
-├── jingjie-offline-v1.4.3-amd64.tar.gz    # x86_64 服务器下载此包
-├── jingjie-offline-v1.4.3-arm64.tar.gz    # ARM64（鲲鹏/飞腾等）服务器下载此包
+├── jingjie-offline-v1.4.4-amd64.tar.gz    # x86_64 服务器下载此包
+├── jingjie-offline-v1.4.4-arm64.tar.gz    # ARM64（鲲鹏/飞腾等）服务器下载此包
 └── docker-offline/                        # （可选）纯断网主机未装 Docker 时放置离线 rpm/deb 包
 ```
 
@@ -254,7 +255,7 @@ sudo ./main.sh
 如需显式指定某一个离线归档包：
 
 ```bash
-sudo ./main.sh jingjie-offline-v1.4.3-amd64.tar.gz
+sudo ./main.sh jingjie-offline-v1.4.4-amd64.tar.gz
 ```
 
 `main.sh` 将全自动完成 6 个步骤：**① 识别架构并确保 Docker/Compose v2 就绪 → ② 防路径穿越/防符号链接安全解压 → ③ 校验 `SHA256SUMS` → ④ 导入离线镜像 → ⑤ 端口冲突预检与原子生成 `0600` `.env` → ⑥ 拉起双容器并等待 `healthy` 就绪**。
@@ -274,8 +275,8 @@ sudo ./main.sh jingjie-offline-v1.4.3-amd64.tar.gz
 
 ```bash
 # 解压离线交付包并校验完整性
-tar -xzf jingjie-offline-v1.4.3-amd64.tar.gz
-cd jingjie-offline-v1.4.3-amd64
+tar -xzf jingjie-offline-v1.4.4-amd64.tar.gz
+cd jingjie-offline-v1.4.4-amd64
 sha256sum -c SHA256SUMS
 
 # 二选一：运行包内一键脚本，或手工 load + compose 启动
@@ -369,7 +370,7 @@ OPENIPS_PORT=9081 OPENIPS_HTTPS_PORT=9444 sudo -E ./main.sh
 ```bash
 sudo ./main.sh upgrade
 ```
-- **纯离线包升级**：将新版本离线包（如 `jingjie-offline-v1.4.3-<架构>.tar.gz`）放入本目录，直接重新执行：
+- **纯离线包升级**：将新版本离线包（如 `jingjie-offline-v1.4.4-<架构>.tar.gz`）放入本目录，直接重新执行：
 ```bash
 sudo ./main.sh
 ```

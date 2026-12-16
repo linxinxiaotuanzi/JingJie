@@ -176,9 +176,9 @@ install_docker_linux() {
   fi
   case "${DISTRO_ID}" in
     ubuntu|debian)
-      apt-get update -y
-      apt-get install -y ca-certificates curl gnupg
-      apt-get install -y docker.io docker-compose-v2 || apt-get install -y docker.io docker-compose-plugin
+      DEBIAN_FRONTEND=noninteractive apt-get update -y < /dev/null
+      DEBIAN_FRONTEND=noninteractive apt-get install -y ca-certificates curl gnupg < /dev/null
+      DEBIAN_FRONTEND=noninteractive apt-get install -y docker.io docker-compose-v2 < /dev/null || DEBIAN_FRONTEND=noninteractive apt-get install -y docker.io docker-compose-plugin < /dev/null
       ;;
     centos|rhel|rocky|almalinux|ol|anolis|openEuler|kylin|uos)
       if command -v dnf >/dev/null 2>&1; then
@@ -219,7 +219,7 @@ ensure_docker_and_compose() {
     amber "  -> 检测到 Docker 缺少 Compose v2 插件，正在尝试补装..."
     if [[ "${OS_NAME}" == "Linux" && "$(id -u)" -eq 0 ]]; then
       if command -v apt-get >/dev/null 2>&1; then
-        apt-get update -y && (apt-get install -y docker-compose-plugin || apt-get install -y docker-compose-v2) || true
+        DEBIAN_FRONTEND=noninteractive apt-get update -y < /dev/null && (DEBIAN_FRONTEND=noninteractive apt-get install -y docker-compose-plugin < /dev/null || DEBIAN_FRONTEND=noninteractive apt-get install -y docker-compose-v2 < /dev/null) || true
       elif command -v dnf >/dev/null 2>&1; then
         dnf install -y docker-compose-plugin || true
       elif command -v yum >/dev/null 2>&1; then
@@ -350,7 +350,7 @@ def _ed_encode_point(P):
 
 _B = _ed_decode_point(((4 * pow(5, _Q - 2, _Q)) % _Q).to_bytes(32, "little"))
 
-def ed25519_verify(pub, msg, sig):
+def _verify_vendor_sig(pub, msg, sig):
     if len(pub) != 32 or len(sig) != 64:
         return False
     A = _ed_decode_point(pub)
@@ -371,7 +371,7 @@ try:
     sig_raw = base64.b64decode(sig_b64, validate=True)
 except Exception:
     sys.exit(7)
-if not manifest_raw or not ed25519_verify(VENDOR_PUB, b"JINGJIE-RELEASE-SIG-V1|" + manifest_raw, sig_raw):
+if not manifest_raw or not _verify_vendor_sig(VENDOR_PUB, b"JINGJIE-RELEASE-SIG-V1|" + manifest_raw, sig_raw):
     sys.exit(8)
 m = json.loads(manifest_raw.decode("utf-8"))
 ver = (m.get("version") or "").strip()
@@ -549,7 +549,7 @@ def _ed_encode_point(P):
 
 _B = _ed_decode_point(((4 * pow(5, _Q - 2, _Q)) % _Q).to_bytes(32, "little"))
 
-def ed25519_verify(pub, msg, sig):
+def _verify_vendor_sig(pub, msg, sig):
     if len(pub) != 32 or len(sig) != 64:
         return False
     A = _ed_decode_point(pub)
@@ -707,7 +707,7 @@ elif action == "consume_req":
         sig_raw = base64.b64decode(sig_b64, validate=True)
     except Exception:
         sys.exit(21)
-    if not manifest_raw or not ed25519_verify(VENDOR_PUB, b"JINGJIE-RELEASE-SIG-V1|" + manifest_raw, sig_raw):
+    if not manifest_raw or not _verify_vendor_sig(VENDOR_PUB, b"JINGJIE-RELEASE-SIG-V1|" + manifest_raw, sig_raw):
         sys.exit(22)
 
     m = json.loads(manifest_raw.decode("utf-8"))
@@ -820,6 +820,13 @@ process_upgrade() {
   } >> "${tmp_env}"
   mv -f "${tmp_env}" "${DEPLOY_DIR}/.env"
 
+  if [[ -L "${DEPLOY_DIR}/docker-compose.yml" || -L "${DEPLOY_DIR}/.docker-compose.host-mounts.yml" ]]; then
+    if [[ -n "${prev_env}" && -f "${prev_env}" ]]; then
+      mv -f "${prev_env}" "${DEPLOY_DIR}/.env"
+    fi
+    write_status "failed" 0 "${ver}" "检测到异常符号链接编排文件，已拒绝执行升级"
+    return
+  fi
   local compose_args=(-p "${PROJECT_NAME}" -f "${DEPLOY_DIR}/docker-compose.yml")
   if [[ -f "${DEPLOY_DIR}/.docker-compose.host-mounts.yml" ]]; then
     compose_args+=(-f "${DEPLOY_DIR}/.docker-compose.host-mounts.yml")
@@ -1138,7 +1145,7 @@ def _ed_encode_point(P):
 
 _B = _ed_decode_point(((4 * pow(5, _Q - 2, _Q)) % _Q).to_bytes(32, "little"))
 
-def ed25519_verify(pub, msg, sig):
+def _verify_vendor_sig(pub, msg, sig):
     if len(pub) != 32 or len(sig) != 64:
         return False
     A = _ed_decode_point(pub)
@@ -1158,7 +1165,7 @@ try:
 except Exception:
     sys.exit(2)
 msg = b"JINGJIE-SHA256SUMS-SIG-V1|" + sums_raw
-sys.exit(0 if any(ed25519_verify(pub, msg, sig_raw) for pub in PUBS) else 3)
+sys.exit(0 if any(_verify_vendor_sig(pub, msg, sig_raw) for pub in PUBS) else 3)
 PYEOF
           then
             sig_ok=1
@@ -1243,6 +1250,10 @@ PYEOF
     fi
 
     echo "[4/6] 导入离线容器镜像..."
+    if [[ -L "${UNPACK_DIR}/images.tar.gz" || -L "${UNPACK_DIR}/images.tar" ]]; then
+      red "✗ 安全拦截：检测到解压目录中存在符号链接镜像归档，拒绝加载！"
+      exit 1
+    fi
     local LOAD_OUT=""
     if [[ -f "${UNPACK_DIR}/images.tar.gz" ]]; then
       LOAD_OUT="$(gzip -dc "${UNPACK_DIR}/images.tar.gz" | docker load | tee /dev/stderr)"
@@ -1301,12 +1312,12 @@ PYEOF
   local MEM_VOL_OPTS
   MEM_VOL_OPTS="$(docker volume inspect -f '{{index .Options "o"}}' "${MEM_VOL}" 2>/dev/null || true)"
   if [[ -n "${MEM_VOL_OPTS}" && "${MEM_VOL_OPTS}" == *"uid=10001"* ]]; then
-    "${COMPOSE_CMD[@]}" "${COMPOSE_ARGS[@]}" rm -sf server suricata >/dev/null 2>&1 || true
+    "${COMPOSE_CMD[@]}" "${COMPOSE_ARGS[@]}" rm -sf server suricata >/dev/null 2>&1 < /dev/null || true
     docker volume rm "${MEM_VOL}" >/dev/null 2>&1 || true
   fi
   # 若存在旧版容器名，先平滑移除（绝不触碰数据卷 openips_data），避免端口占用
   docker rm -f openips-server openips-suricata >/dev/null 2>&1 || true
-  "${COMPOSE_CMD[@]}" "${COMPOSE_ARGS[@]}" up -d --no-build
+  "${COMPOSE_CMD[@]}" "${COMPOSE_ARGS[@]}" up -d --no-build < /dev/null
 
   echo "[6/6] 等待容器健康自检就绪 (healthy)..."
   wait_containers_healthy 30 || amber "⚠ 部分容器仍在初始化中，可稍后运行 ./main.sh status 复查"
@@ -1455,12 +1466,19 @@ do_upgrade() {
     write_env_file "${eng_img}" "${srv_img}" "missing"
   fi
   build_compose_args
+  local MEM_VOL="${PROJECT_NAME}_openips_rules_mem"
+  local MEM_VOL_OPTS
+  MEM_VOL_OPTS="$(docker volume inspect -f '{{index .Options "o"}}' "${MEM_VOL}" 2>/dev/null || true)"
+  if [[ -n "${MEM_VOL_OPTS}" && "${MEM_VOL_OPTS}" == *"uid=10001"* ]]; then
+    "${COMPOSE_CMD[@]}" "${COMPOSE_ARGS[@]}" rm -sf server suricata >/dev/null 2>&1 < /dev/null || true
+    docker volume rm "${MEM_VOL}" >/dev/null 2>&1 || true
+  fi
   docker rm -f openips-server openips-suricata >/dev/null 2>&1 || true
-  if ! "${COMPOSE_CMD[@]}" "${COMPOSE_ARGS[@]}" up -d --no-build; then
+  if ! "${COMPOSE_CMD[@]}" "${COMPOSE_ARGS[@]}" up -d --no-build < /dev/null; then
     red "✗ 新版容器启动失败，正在自动回滚..."
     if [[ -n "${prev_env}" && -f "${prev_env}" ]]; then
       mv -f "${prev_env}" "${DIR}/.env"
-      "${COMPOSE_CMD[@]}" "${COMPOSE_ARGS[@]}" up -d --no-build || true
+      "${COMPOSE_CMD[@]}" "${COMPOSE_ARGS[@]}" up -d --no-build < /dev/null || true
     fi
     exit 1
   fi
@@ -1475,7 +1493,7 @@ do_upgrade() {
     red "✗ 新版健康自检未通过，正在自动回滚到升级前版本..."
     if [[ -n "${prev_env}" && -f "${prev_env}" ]]; then
       mv -f "${prev_env}" "${DIR}/.env"
-      "${COMPOSE_CMD[@]}" "${COMPOSE_ARGS[@]}" up -d --no-build || true
+      "${COMPOSE_CMD[@]}" "${COMPOSE_ARGS[@]}" up -d --no-build < /dev/null || true
     fi
     exit 1
   fi

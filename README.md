@@ -11,14 +11,14 @@
   <a href="https://openips.fondness.com.cn">🏠 Website</a> &nbsp;|&nbsp;
   <a href="https://openips.fondness.com.cn/docs">📖 Docs</a> &nbsp;|&nbsp;
   <a href="https://openips.fondness.com.cn/cloud">☁️ JingJie Cloud</a> &nbsp;|&nbsp;
-  <a href="#-whats-new-in-v143">✨ v1.4.3</a> &nbsp;|&nbsp;
+  <a href="#-whats-new-in-v144">✨ v1.4.4</a> &nbsp;|&nbsp;
   <a href="#-5-minute-quick-start">🚀 Quick Start</a> &nbsp;|&nbsp;
   <a href="#-editions--free-30-day-enterprise-trial">📦 Editions</a> &nbsp;|&nbsp;
   <a href="./README_ZH.md">🇨🇳 中文版</a>
 </p>
 
 <p>
-  <img src="https://img.shields.io/badge/Version-v1.4.3-059669?style=flat-square" alt="Version" />
+  <img src="https://img.shields.io/badge/Version-v1.4.4-059669?style=flat-square" alt="Version" />
   <img src="https://img.shields.io/badge/Platform-Linux%20amd64%20%7C%20arm64-007ec6?style=flat-square" alt="Platform" />
   <img src="https://img.shields.io/badge/Memory-%3C%201%20GB%20RAM-2ea44f?style=flat-square" alt="Memory" />
   <img src="https://img.shields.io/badge/Rules-95%2C740%2B%203D%20Catalog-6f42c1?style=flat-square" alt="Rules" />
@@ -44,15 +44,16 @@ Supporting both `x86_64 (amd64)` and `ARM64 (aarch64)` Linux servers, VMs, and i
 
 ---
 
-## ✨ What's New in v1.4.3
+## ✨ What's New in v1.4.4
 
-- **Detection Engine Hydration Self-Healing & True Loaded-Rule Telemetry (Recommended)**:
-  - Fixed two production silent-miss edge cases: (1) container restart PID reuse causing commercial rules & O(1) IOC datasets not to re-hydrate (now tracked by `pid + started_at_unix + uptime_seconds` high-water mark plus **closed-loop live `rules_loaded` drift auto-rehydration**); (2) large 270K+ IOC hash tables exceeding the Suricata 8.0 default `single-hashsize` ceiling (`65536`), now safely bounded with automatic `datasets.limits` migration for existing `suricata.yaml` deployments and cold-boot `rohash` sentinel stubs.
-  - Upgraded the Dashboard engine status header to report **real live Suricata `rules_loaded`** alongside effective enabled rules (deducting globally disabled SIDs), with instant warning badges on rule load drift or parse failures.
-- **Refined 3-Tier Edition Model & Unlimited Assets Across All Editions**: Unlocked unlimited Asset Inventory, Department Management, and CSV bulk import across **Community / Pro / Enterprise** to maximize asset-context false-positive denoising accuracy; unified `AI Pentest Detection` and `AI Counter-Deception Maze` under Enterprise.
-- **Global Rule Suppression Deduplication & Batch Restore**: Eliminated duplicate `(sid, track, ip)` suppress entries, added single-reload batch restore (`POST /api/v1/suppress/batch-delete`) with checkboxes and per-row loading feedback in both Global Disabled Rules and IP Whitelist views.
-- **UX & Upgrade Polish**: Fixed left-sidebar footer username truncation (`admin`), auto-cleared obsolete `rolled_back`/`failed` updater status banners after upgrading to newer versions, and strengthened Stage-2 semantic detection coverage across real-world exploit payloads.
-- **Includes All v1.4.2 / v1.4.1 / v1.4.0 Capabilities**: Online 1-click upgrade compatibility through restricted `jingjie-docker-proxy`, unified 8 core libraries, 4-language AST semantic engine, UEBA host baselines, 5-layer anti-FP C2 Beaconing engine, and DPI 36 categories / 4,489 protocols.
+- **Hardened Semantic Dual-Kernel Architecture (Core Compiled + Dynamic Commercial Hot-Delivery)**:
+  - Sealed all pure-algorithm detection kernels (4-language AST parsers, multi-layer decoders, 10 joint scoring state machines, 22 non-HTTP protocol analyzers, and 45 community baseline rules) inside the obfuscated runtime while physically decoupling commercial Pro/Enterprise semantic rules (`247` full 3-tier rules) for encrypted cloud sync and air-gapped per-device `.pkg` delivery with row-bound authenticated storage protection.
+- **Full-Stack Red-Team, Anti-Tamper & OWASP Top 10 Security Hardening**:
+  - Strengthened host hardware-binding verification against directory-level `sysfs` & stacked-mount spoofing, hardened runtime anti-tamper & allowlist tier cleanup, locked down `jingjie-docker-proxy` container creation boundaries, and eliminated raw internal error leaks across 29 API paths.
+  - Hardened `HOME_NET`/`EXTERNAL_NET` strict syntax validation against config injection, added per-user ticket quotas & rate limits, closed `<style>` raw-text mXSS edge cases in compliance print preview, embedded offline HTML report CSP protection, aligned trusted-proxy HTTPS CORS & WebSocket Origin checks, and synchronized SSRF validation on crowd-intel settings.
+- **40+ QA & Usability Fixes Across Console and Engines**:
+  - Improved alert drawer, DPI/IOC linkage, rule management, RBAC dual-mode consistency, and non-interactive container upgrade reliability (`openips_rules_mem` smooth migration without touching persistent `openips_data`).
+- **Includes All v1.4.3 / v1.4.2 / v1.4.1 / v1.4.0 Capabilities**: Detection engine closed-loop `rules_loaded` self-healing, unlimited asset inventory across all 3 editions, global suppression deduplication & batch restore, 4-language AST semantic engine, UEBA host baselines, 5-layer anti-FP C2 Beaconing engine, and DPI 36 categories / 4,489 protocols.
 
 ---
 
@@ -237,8 +238,8 @@ Clone this repository (or download `main.sh` and `docker-compose.yml`), then dow
 .
 ├── main.sh                                # Fully automated one-click installer
 ├── docker-compose.yml                     # Production dual-container Compose file
-├── jingjie-offline-v1.4.3-amd64.tar.gz    # For x86_64 / amd64 Linux hosts
-├── jingjie-offline-v1.4.3-arm64.tar.gz    # For ARM64 / aarch64 Linux hosts
+├── jingjie-offline-v1.4.4-amd64.tar.gz    # For x86_64 / amd64 Linux hosts
+├── jingjie-offline-v1.4.4-arm64.tar.gz    # For ARM64 / aarch64 Linux hosts
 └── docker-offline/                        # (Optional) Offline Docker RPM/DEB packages for air-gapped hosts
 ```
 
@@ -254,7 +255,7 @@ sudo ./main.sh
 To deploy a specific offline package archive explicitly:
 
 ```bash
-sudo ./main.sh jingjie-offline-v1.4.3-amd64.tar.gz
+sudo ./main.sh jingjie-offline-v1.4.4-amd64.tar.gz
 ```
 
 `main.sh` automatically executes 6 stages:
@@ -280,8 +281,8 @@ If the target server has no internet access and does not have Docker installed y
 
 ```bash
 # Unpack archive & verify SHA-256 checksums
-tar -xzf jingjie-offline-v1.4.3-amd64.tar.gz
-cd jingjie-offline-v1.4.3-amd64
+tar -xzf jingjie-offline-v1.4.4-amd64.tar.gz
+cd jingjie-offline-v1.4.4-amd64
 sha256sum -c SHA256SUMS
 
 # Either run the bundled installer or load + compose directly
@@ -375,7 +376,7 @@ OPENIPS_PORT=9081 OPENIPS_HTTPS_PORT=9444 sudo -E ./main.sh
 ```bash
 sudo ./main.sh upgrade
 ```
-- **Offline Archive Upgrade**: Drop the newer `jingjie-offline-v1.4.3-<arch>.tar.gz` into the directory and re-run:
+- **Offline Archive Upgrade**: Drop the newer `jingjie-offline-v1.4.4-<arch>.tar.gz` into the directory and re-run:
 ```bash
 sudo ./main.sh
 ```
