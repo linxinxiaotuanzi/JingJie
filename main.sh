@@ -16,6 +16,14 @@
 # ==============================================================================
 set -euo pipefail
 
+if [[ "$(uname -s)" == "Linux" && "$(id -u)" -eq 0 ]]; then
+  PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+  if [[ -d /snap/bin && ! -L /snap/bin ]]; then
+    PATH="${PATH}:/snap/bin"
+  fi
+  export PATH
+fi
+
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "${DIR}"
 
@@ -74,10 +82,28 @@ esac
 
 COMPOSE_CMD=(docker compose)
 PROJECT_NAME=""
+_ACTIVE_OFFLINE_STAGE_DIR=""
 _ACTIVE_UNPACK_ROOT=""
+_ACTIVE_UPG_PREV_ENV=""
+_ACTIVE_UPG_TMP_ENV=""
+STAGED_DOCKER_OFFLINE_PKGS=()
+_cleanup_offline_stage_dir() {
+  if [[ -n "${_ACTIVE_OFFLINE_STAGE_DIR:-}" && -d "${_ACTIVE_OFFLINE_STAGE_DIR}" ]]; then
+    chmod 700 "${_ACTIVE_OFFLINE_STAGE_DIR}" "${_ACTIVE_OFFLINE_STAGE_DIR}/pkgs" "${_ACTIVE_OFFLINE_STAGE_DIR}/.meta" 2>/dev/null || true
+    rm -rf "${_ACTIVE_OFFLINE_STAGE_DIR}"
+  fi
+}
 _cleanup_unpack_root() {
   if [[ -n "${_ACTIVE_UNPACK_ROOT:-}" && -d "${_ACTIVE_UNPACK_ROOT}" ]]; then
     rm -rf "${_ACTIVE_UNPACK_ROOT}"
+  fi
+}
+_cleanup_upgrade_temps() {
+  if [[ -n "${_ACTIVE_UPG_TMP_ENV:-}" && -f "${_ACTIVE_UPG_TMP_ENV}" ]]; then
+    rm -f "${_ACTIVE_UPG_TMP_ENV}"
+  fi
+  if [[ -n "${_ACTIVE_UPG_PREV_ENV:-}" && -f "${_ACTIVE_UPG_PREV_ENV}" ]]; then
+    rm -f "${_ACTIVE_UPG_PREV_ENV}"
   fi
 }
 
@@ -106,23 +132,62 @@ build_compose_args() {
     red "✗ 安全拦截：检测到 ${DIR}/docker-compose.yml 为符号链接，拒绝加载！"
     exit 1
   fi
+  if [[ -L "${DIR}/.env" || -d "${DIR}/.env" ]]; then
+    red "✗ 安全拦截：检测到 ${DIR}/.env 为符号链接或目录，拒绝加载！"
+    exit 1
+  fi
+  if [[ -f "${DIR}/.env" ]]; then
+    chmod 600 "${DIR}/.env" 2>/dev/null || true
+  fi
   COMPOSE_ARGS=(-p "${PROJECT_NAME}" -f "${DIR}/docker-compose.yml")
-  if [[ "${OS_NAME}" == "Linux" && ! -r /sys/class/dmi/id/product_uuid && ! -r /sys/class/dmi/id/board_serial && ! -r /sys/firmware/devicetree/base/serial-number && -f /etc/machine-id ]]; then
+  if [[ "${OS_NAME}" == "Linux" && ! -r /sys/class/dmi/id/product_uuid && ! -r /sys/class/dmi/id/board_serial && ! -r /sys/firmware/devicetree/base/serial-number && -f /etc/machine-id && ! -L /etc/machine-id ]]; then
     local ov="${DIR}/.docker-compose.host-mounts.yml"
+    if [[ -L "${ov}" || -d "${ov}" ]]; then
+      red "✗ 安全拦截：检测到 ${ov} 为符号链接或目录，拒绝写入！"
+      exit 1
+    fi
     local stage
     stage="$(mktemp "${DIR}/.docker-compose.host-mounts.XXXXXX")"
     chmod 600 "${stage}"
-    cat > "${stage}" <<'EOF'
+    if ! cat > "${stage}" <<'EOF'
 services:
   suricata:
     volumes:
       - /etc/machine-id:/host/machine-id:ro
 EOF
+    then
+      rm -f "${stage}"
+      exit 1
+    fi
     mv -f "${stage}" "${ov}"
     COMPOSE_ARGS+=(-f "${ov}")
   else
     rm -f "${DIR}/.docker-compose.host-mounts.yml"
   fi
+}
+
+# 校验并平滑重建失配的临时 tmpfs 卷（openips_rules_mem / engine_ipc），绝不触碰持久化业务卷 openips_data
+reconcile_tmpfs_vol() {
+  local vol_name="$1"
+  if [[ -z "${vol_name}" || "${vol_name}" == *"openips_data"* || "${vol_name}" == *"updater_run"* ]]; then
+    return 0
+  fi
+  if ! docker volume inspect "${vol_name}" >/dev/null 2>&1; then
+    return 0
+  fi
+  local vol_type vol_opts
+  vol_type="$(docker volume inspect -f '{{if .Options}}{{index .Options "type"}}{{end}}' "${vol_name}" 2>/dev/null || true)"
+  vol_opts="$(docker volume inspect -f '{{if .Options}}{{index .Options "o"}}{{end}}' "${vol_name}" 2>/dev/null || true)"
+  if [[ "${vol_type}" != "tmpfs" || ",${vol_opts}," == *",uid=10001,"* || ",${vol_opts}," != *",uid=0,"* || ",${vol_opts}," != *",gid=10001,"* || ",${vol_opts}," != *",mode=0750,"* || ",${vol_opts}," != *",noexec,"* || ",${vol_opts}," != *",nosuid,"* || ",${vol_opts}," != *",nodev,"* ]]; then
+    docker rm -f openips-server openips-suricata >/dev/null 2>&1 || true
+    "${COMPOSE_CMD[@]}" "${COMPOSE_ARGS[@]}" rm -sf server suricata >/dev/null 2>&1 < /dev/null || true
+    docker volume rm "${vol_name}" >/dev/null 2>&1 || true
+  fi
+}
+
+reconcile_runtime_tmpfs_vols() {
+  reconcile_tmpfs_vol "${PROJECT_NAME}_openips_rules_mem"
+  reconcile_tmpfs_vol "${PROJECT_NAME}_engine_ipc"
 }
 
 ensure_docker_running() {
@@ -145,6 +210,550 @@ ensure_docker_running() {
   exit 1
 }
 
+verify_sha256sums_sig() {
+  local sums_file="$1"
+  local sig_file="$2"
+  if [[ -L "${sums_file}" || ! -f "${sums_file}" ]]; then
+    red "✗ 拒绝校验：SHA256SUMS 不存在或为符号链接" >&2
+    return 1
+  fi
+  if [[ -L "${sig_file}" || ! -f "${sig_file}" ]]; then
+    red "✗ 拒绝校验：SHA256SUMS.sig 不存在或为符号链接" >&2
+    return 1
+  fi
+  if command -v python3 >/dev/null 2>&1; then
+    python3 - "${sums_file}" "${sig_file}" <<'PYEOF'
+import base64, hashlib, os, stat, sys
+
+PUBS = [
+    bytes.fromhex("4373cd99ea02409abb1a61e87ded99f8bb8b889b0f5bb5db960a083551d49b5c"),
+    bytes.fromhex("a12634b492c620a26687c67fda4729fc213d2436cb6b806e22cd776cc49d2e0a"),
+]
+_Q = 2**255 - 19
+_L = 2**252 + 27742317777372353535851937790883648493
+_D = (-121665 * pow(121666, _Q - 2, _Q)) % _Q
+_I = pow(2, (_Q - 1) // 4, _Q)
+
+def _ed_add(P, Q):
+    X1, Y1, Z1, T1 = P
+    X2, Y2, Z2, T2 = Q
+    A = ((Y1 - X1) * (Y2 - X2)) % _Q
+    B = ((Y1 + X1) * (Y2 + X2)) % _Q
+    C = (2 * T1 * T2 * _D) % _Q
+    D = (2 * Z1 * Z2) % _Q
+    E, F, G, H = (B - A) % _Q, (D - C) % _Q, (D + C) % _Q, (B + A) % _Q
+    return ((E * F) % _Q, (G * H) % _Q, (F * G) % _Q, (E * H) % _Q)
+
+def _ed_mul(P, e):
+    R = (0, 1, 1, 0)
+    while e > 0:
+        if e & 1:
+            R = _ed_add(R, P)
+        P = _ed_add(P, P)
+        e >>= 1
+    return R
+
+def _ed_decode_point(b):
+    if len(b) != 32:
+        return None
+    y = int.from_bytes(b, "little")
+    sign = y >> 255
+    y &= (1 << 255) - 1
+    if y >= _Q:
+        return None
+    u = (y * y - 1) % _Q
+    v = (_D * y * y + 1) % _Q
+    v3 = pow(v, 3, _Q)
+    v7 = (v3 * v3 * v) % _Q
+    x = (u * v3 * pow(u * v7, (_Q - 5) // 8, _Q)) % _Q
+    vx2 = (v * x * x) % _Q
+    if vx2 == (-u) % _Q:
+        x = (x * _I) % _Q
+    elif vx2 != u:
+        return None
+    if x == 0 and sign:
+        return None
+    if (x & 1) != sign:
+        x = _Q - x
+    return (x, y, 1, (x * y) % _Q)
+
+def _ed_encode_point(P):
+    X, Y, Z, _ = P
+    zi = pow(Z, _Q - 2, _Q)
+    return (((Y * zi) % _Q) | ((((X * zi) % _Q) & 1) << 255)).to_bytes(32, "little")
+
+_B = _ed_decode_point(((4 * pow(5, _Q - 2, _Q)) % _Q).to_bytes(32, "little"))
+
+def _verify_vendor_sig(pub, msg, sig):
+    if len(pub) != 32 or len(sig) != 64:
+        return False
+    A = _ed_decode_point(pub)
+    R = _ed_decode_point(sig[:32])
+    S = int.from_bytes(sig[32:], "little")
+    if A is None or R is None or S >= _L:
+        return False
+    h = int.from_bytes(hashlib.sha512(sig[:32] + pub + msg).digest(), "little") % _L
+    return _ed_encode_point(_ed_mul(_B, S)) == _ed_encode_point(_ed_add(R, _ed_mul(A, h)))
+
+def _read_regular_bounded(path, limit):
+    rflags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_CLOEXEC", 0)
+    fd = os.open(path, rflags)
+    try:
+        st = os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode):
+            return None
+        with os.fdopen(fd, "rb") as f:
+            fd = -1
+            data = f.read(limit + 1)
+        if len(data) > limit:
+            return None
+        return data
+    finally:
+        if fd >= 0:
+            os.close(fd)
+
+sums_raw = _read_regular_bounded(sys.argv[1], 1048576)
+sig_bytes = _read_regular_bounded(sys.argv[2], 4096)
+if sums_raw is None or sig_bytes is None:
+    sys.exit(2)
+try:
+    sig_b64 = sig_bytes.decode("utf-8").strip()
+    sig_raw = base64.b64decode(sig_b64, validate=True)
+except Exception:
+    sys.exit(2)
+msg = b"JINGJIE-SHA256SUMS-SIG-V1|" + sums_raw
+sys.exit(0 if any(_verify_vendor_sig(pub, msg, sig_raw) for pub in PUBS) else 3)
+PYEOF
+    return $?
+  elif command -v openssl >/dev/null 2>&1; then
+    (
+      umask 077
+      sig_tmpd="$(mktemp -d "${TMPDIR:-/tmp}/.jingjie-sig.XXXXXX")"
+      chmod 700 "${sig_tmpd}"
+      trap 'rm -rf "${sig_tmpd}"' EXIT
+      trap 'rm -rf "${sig_tmpd}"; exit 130' INT
+      trap 'rm -rf "${sig_tmpd}"; exit 143' TERM
+      rc=1
+      sums_sz="$(wc -c < "${sums_file}" | tr -d '[:space:]')"
+      sig_sz="$(wc -c < "${sig_file}" | tr -d '[:space:]')"
+      if [[ "${sums_sz}" =~ ^[0-9]+$ && "${sig_sz}" =~ ^[0-9]+$ ]] && (( sums_sz <= 1048576 && sig_sz <= 4096 )); then
+        printf 'JINGJIE-SHA256SUMS-SIG-V1|' > "${sig_tmpd}/msg.bin"
+        cat "${sums_file}" >> "${sig_tmpd}/msg.bin"
+        if tr -d ' \t\r\n' < "${sig_file}" | openssl base64 -d -A > "${sig_tmpd}/sig.bin" 2>/dev/null; then
+          for spki in \
+            "MCowBQYDK2VwAyEAQ3PNmeoCQJq7GmHofe2Z+LuLiJsPW7XblgoINVHUm1w=" \
+            "MCowBQYDK2VwAyEAoSY0tJLGIKJmh8Z/2kcp/CE9JDbLa4BuIs13bMSdLgo="; do
+            printf -- '-----BEGIN PUBLIC KEY-----\n%s\n-----END PUBLIC KEY-----\n' "${spki}" > "${sig_tmpd}/pub.pem"
+            if openssl pkeyutl -verify -pubin -inkey "${sig_tmpd}/pub.pem" -rawin -in "${sig_tmpd}/msg.bin" -sigfile "${sig_tmpd}/sig.bin" >/dev/null 2>&1; then
+              rc=0
+              break
+            fi
+          done
+        fi
+      fi
+      exit "${rc}"
+    )
+    return $?
+  else
+    red "✗ 宿主机缺少 python3 与 openssl，无法校验官方数字签名" >&2
+    return 1
+  fi
+}
+
+stream_gunzip_bounded() {
+  local src_gz="$1"
+  local max_bytes="${2:-6442450944}"
+  if [[ ! "${max_bytes}" =~ ^[1-9][0-9]*$ ]]; then
+    red "✗ 内部错误：非法解压流上限参数 (${max_bytes})" >&2
+    return 1
+  fi
+  if [[ -L "${src_gz}" || ! -f "${src_gz}" ]]; then
+    red "✗ 安全拦截：离线镜像归档为符号链接或非普通文件 (${src_gz})，拒绝加载！" >&2
+    return 2
+  fi
+  if command -v python3 >/dev/null 2>&1; then
+    python3 - "${src_gz}" "${max_bytes}" <<'PYEOF'
+import gzip, os, stat, sys
+
+src_path = sys.argv[1]
+max_bytes = int(sys.argv[2])
+rflags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_CLOEXEC", 0)
+fd = -1
+try:
+    fd = os.open(src_path, rflags)
+    st = os.fstat(fd)
+    if not stat.S_ISREG(st.st_mode):
+        sys.stderr.write("✗ 安全拦截：离线镜像归档不是普通文件，拒绝加载！\n")
+        sys.exit(2)
+    out = sys.stdout.buffer
+    total = 0
+    chunk_size = 1024 * 1024
+    with os.fdopen(fd, "rb") as fobj:
+        fd = -1
+        with gzip.GzipFile(fileobj=fobj, mode="rb") as gz:
+            while True:
+                to_read = min(chunk_size, max_bytes - total + 1)
+                buf = gz.read(to_read)
+                if not buf:
+                    break
+                total += len(buf)
+                if total > max_bytes:
+                    sys.stderr.write(f"✗ 安全拦截：离线镜像解压流超出 6 GiB 安全上限（>{max_bytes} 字节），疑似压缩炸弹，已中止导入！\n")
+                    sys.exit(3)
+                out.write(buf)
+    out.flush()
+except BrokenPipeError:
+    sys.exit(4)
+except SystemExit:
+    raise
+except Exception as exc:
+    sys.stderr.write(f"✗ 离线镜像解压流校验或读取失败：{exc}\n")
+    sys.exit(1)
+finally:
+    if fd >= 0:
+        os.close(fd)
+PYEOF
+    return $?
+  elif dd if=/dev/zero bs=1 count=1 iflag=fullblock >/dev/null 2>&1; then
+    local blk_size=1048576
+    local full_blocks=$(( max_bytes / blk_size ))
+    local rem_bytes=$(( max_bytes % blk_size ))
+    gzip -dc "${src_gz}" | {
+      if (( full_blocks > 0 )); then
+        dd bs="${blk_size}" count="${full_blocks}" iflag=fullblock 2>/dev/null
+      fi
+      if (( rem_bytes > 0 )); then
+        dd bs="${rem_bytes}" count=1 iflag=fullblock 2>/dev/null
+      fi
+      local extra_bytes
+      extra_bytes="$(dd bs=1 count=1 2>/dev/null | wc -c | tr -d '[:space:]')"
+      if [[ "${extra_bytes:-0}" != "0" ]]; then
+        red "✗ 安全拦截：离线镜像解压流超出 6 GiB 安全上限（>${max_bytes} 字节），疑似压缩炸弹，已中止导入！" >&2
+        exit 3
+      fi
+    }
+    return $?
+  elif printf 'ab' | head -c 1 >/dev/null 2>&1; then
+    local probe_limit=$(( max_bytes + 1 ))
+    local probed_bytes
+    probed_bytes="$( (gzip -dc "${src_gz}" 2>/dev/null || true) | head -c "${probe_limit}" | wc -c | tr -d '[:space:]' )"
+    if [[ ! "${probed_bytes}" =~ ^[0-9]+$ ]] || (( probed_bytes > max_bytes )); then
+      red "✗ 安全拦截：离线镜像解压流超出 6 GiB 安全上限（>${max_bytes} 字节），疑似压缩炸弹，已中止导入！" >&2
+      return 3
+    fi
+    gzip -dc "${src_gz}" | head -c "${max_bytes}"
+    return $?
+  else
+    red "✗ 宿主机缺少 python3、支持 fullblock 的 dd 及 head -c，无法安全限流解压离线镜像！" >&2
+    return 1
+  fi
+}
+
+_stage_verify_offline_file() {
+  local src_file="$1"
+  local dst_file="$2"
+  local max_bytes="$3"
+  local expected_sha256="${4:-}"
+  if [[ -L "${src_file}" || ! -f "${src_file}" ]]; then
+    return 2
+  fi
+  if command -v python3 >/dev/null 2>&1; then
+    python3 - "${src_file}" "${dst_file}" "${max_bytes}" "${expected_sha256}" <<'PYEOF'
+import hashlib, os, stat, sys
+
+src, dst, max_bytes, expected = sys.argv[1], sys.argv[2], int(sys.argv[3]), sys.argv[4].strip().lower()
+rflags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_CLOEXEC", 0)
+wflags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_CLOEXEC", 0)
+sfd = -1
+dfd = -1
+created = False
+try:
+    sfd = os.open(src, rflags)
+    st = os.fstat(sfd)
+    if not stat.S_ISREG(st.st_mode) or st.st_size < 0 or st.st_size > max_bytes:
+        sys.exit(2)
+    dfd = os.open(dst, wflags, 0o600)
+    created = True
+    hasher = hashlib.sha256() if expected else None
+    total = 0
+    while True:
+        chunk = os.read(sfd, 1024 * 1024)
+        if not chunk:
+            break
+        total += len(chunk)
+        if total > max_bytes:
+            sys.exit(2)
+        if hasher is not None:
+            hasher.update(chunk)
+        view = memoryview(chunk)
+        off = 0
+        while off < len(view):
+            n = os.write(dfd, view[off:])
+            if n <= 0:
+                sys.exit(4)
+            off += n
+    os.fsync(dfd)
+    os.fchmod(dfd, 0o400)
+    os.close(dfd)
+    dfd = -1
+    if hasher is not None and hasher.hexdigest().lower() != expected:
+        try:
+            os.unlink(dst)
+        except OSError:
+            pass
+        sys.exit(3)
+    created = False
+except SystemExit:
+    if dfd >= 0:
+        os.close(dfd)
+        dfd = -1
+    if created:
+        try:
+            os.unlink(dst)
+        except OSError:
+            pass
+    raise
+except Exception:
+    if dfd >= 0:
+        os.close(dfd)
+        dfd = -1
+    if created:
+        try:
+            os.unlink(dst)
+        except OSError:
+            pass
+    sys.exit(2)
+finally:
+    if sfd >= 0:
+        os.close(sfd)
+    if dfd >= 0:
+        os.close(dfd)
+PYEOF
+    return $?
+  fi
+
+  if ! cp -P -- "${src_file}" "${dst_file}" 2>/dev/null; then
+    rm -f "${dst_file}" 2>/dev/null || true
+    return 2
+  fi
+  if [[ -L "${dst_file}" || ! -f "${dst_file}" ]]; then
+    rm -f "${dst_file}" 2>/dev/null || true
+    return 2
+  fi
+  chmod 400 "${dst_file}"
+  local actual_sz
+  actual_sz="$(wc -c < "${dst_file}" | tr -d '[:space:]')"
+  if [[ ! "${actual_sz}" =~ ^[0-9]+$ ]] || (( actual_sz > max_bytes )); then
+    rm -f "${dst_file}" 2>/dev/null || true
+    return 2
+  fi
+  if [[ -n "${expected_sha256}" ]]; then
+    local actual_hash=""
+    if command -v sha256sum >/dev/null 2>&1; then
+      actual_hash="$(sha256sum "${dst_file}" | awk '{print tolower($1)}')"
+    elif command -v shasum >/dev/null 2>&1; then
+      actual_hash="$(shasum -a 256 "${dst_file}" | awk '{print tolower($1)}')"
+    else
+      rm -f "${dst_file}" 2>/dev/null || true
+      return 4
+    fi
+    if [[ -z "${actual_hash}" || "${actual_hash}" != "${expected_sha256}" ]]; then
+      rm -f "${dst_file}" 2>/dev/null || true
+      return 3
+    fi
+  fi
+  return 0
+}
+
+verify_docker_offline_sha256sums() {
+  local offline_dir="$1"
+  local stage_dir="$2"
+  shift 2
+  STAGED_DOCKER_OFFLINE_PKGS=()
+  if [[ "$#" -eq 0 ]]; then
+    return 0
+  fi
+  if [[ -z "${stage_dir}" || -L "${stage_dir}" || ! -d "${stage_dir}" ]]; then
+    red "✗ 安全拦截：离线 Docker 私有暂存目录无效或为符号链接，拒绝安装！"
+    exit 1
+  fi
+  chmod 700 "${stage_dir}"
+  mkdir -p "${stage_dir}/.meta" "${stage_dir}/pkgs"
+  chmod 700 "${stage_dir}/.meta" "${stage_dir}/pkgs"
+
+  local sums_file="${offline_dir}/SHA256SUMS"
+  local sig_file="${offline_dir}/SHA256SUMS.sig"
+  local require_pkg_sig="${JINGJIE_REQUIRE_PKG_SIG:-1}"
+  local require_docker_sig="${JINGJIE_REQUIRE_DOCKER_OFFLINE_SIG:-0}"
+
+  if [[ -L "${sums_file}" || -d "${sums_file}" ]]; then
+    red "✗ 安全拦截：${sums_file} 为符号链接或目录，拒绝安装离线 Docker 安装包！"
+    exit 1
+  fi
+  if [[ -L "${sig_file}" || -d "${sig_file}" ]]; then
+    red "✗ 安全拦截：${sig_file} 为符号链接或目录，拒绝安装离线 Docker 安装包！"
+    exit 1
+  fi
+  if [[ ! -e "${sums_file}" ]]; then
+    if [[ "${require_docker_sig}" == "1" ]]; then
+      red "✗ 安全拦截：已启用 JINGJIE_REQUIRE_DOCKER_OFFLINE_SIG=1，但缺少 ${sums_file} 与官方数字签名 ${sig_file}，拒绝安装离线 Docker 安装包！"
+      exit 1
+    fi
+    if [[ "${JINGJIE_ALLOW_UNSIGNED_DOCKER_OFFLINE:-0}" == "1" ]]; then
+      amber "  ⚠ 安全告警：未检测到 ${sums_file}，已按 JINGJIE_ALLOW_UNSIGNED_DOCKER_OFFLINE=1 显式放行未校验离线 Docker 安装包（请确认包来源完全可信！）"
+      local pkg_f pkg_base staged_pkg seen_pkgs=() k
+      for pkg_f in "$@"; do
+        pkg_base="$(basename -- "${pkg_f}")"
+        if [[ ! "${pkg_base}" =~ ^[A-Za-z0-9][A-Za-z0-9._+~:-]*$ || "${pkg_base}" == *".."* ]]; then
+          red "✗ 安全拦截：离线 Docker 包文件名包含非法字符 (${pkg_base})，拒绝安装！"
+          exit 1
+        fi
+        for k in "${seen_pkgs[@]:-}"; do
+          if [[ -n "${k}" && "${k}" == "${pkg_base}" ]]; then
+            red "✗ 安全拦截：检测到重复的离线包文件名 (${pkg_base})，拒绝安装！"
+            exit 1
+          fi
+        done
+        seen_pkgs+=("${pkg_base}")
+        staged_pkg="${stage_dir}/pkgs/${pkg_base}"
+        if ! _stage_verify_offline_file "${pkg_f}" "${staged_pkg}" 1073741824 ""; then
+          red "✗ 安全拦截：暂存离线 Docker 安装包失败 (${pkg_base}，疑似符号链接或体积超限)，拒绝安装！"
+          exit 1
+        fi
+        STAGED_DOCKER_OFFLINE_PKGS+=("${staged_pkg}")
+      done
+      rm -rf "${stage_dir}/.meta"
+      chmod 500 "${stage_dir}/pkgs" "${stage_dir}"
+      return 0
+    fi
+    red "✗ 安全拦截：检测到 ${offline_dir} 包含离线 Docker 安装包，但缺少 SHA-256 校验清单 ${sums_file}，已默认拒绝安装！"
+    amber "  -> 修复方式一（推荐）：在可信环境核验离线包来源后生成校验清单："
+    amber "       (cd \"${offline_dir}\" && sha256sum *.rpm *.deb 2>/dev/null > SHA256SUMS)"
+    amber "  -> 修复方式二（仅限已人工核验来源的隔离专网旧包）：显式放行后重试："
+    amber "       JINGJIE_ALLOW_UNSIGNED_DOCKER_OFFLINE=1 sudo -E ./main.sh"
+    exit 1
+  fi
+  if [[ ! -f "${sums_file}" ]]; then
+    red "✗ 安全拦截：${sums_file} 不是普通文件，拒绝安装离线 Docker 安装包！"
+    exit 1
+  fi
+
+  local staged_sums="${stage_dir}/.meta/SHA256SUMS"
+  if ! _stage_verify_offline_file "${sums_file}" "${staged_sums}" 1048576 ""; then
+    red "✗ 安全拦截：无法安全读取或隔离暂存 ${sums_file}（疑似符号链接或超过 1 MiB 上限），拒绝安装！"
+    exit 1
+  fi
+
+  if [[ -e "${sig_file}" ]]; then
+    if [[ ! -f "${sig_file}" ]]; then
+      red "✗ 安全拦截：${sig_file} 不是普通文件，拒绝安装离线 Docker 安装包！"
+      exit 1
+    fi
+    local staged_sig="${stage_dir}/.meta/SHA256SUMS.sig"
+    if ! _stage_verify_offline_file "${sig_file}" "${staged_sig}" 4096 ""; then
+      red "✗ 安全拦截：无法安全读取或隔离暂存 ${sig_file}（疑似符号链接或超过 4 KiB 上限），拒绝安装！"
+      exit 1
+    fi
+    if [[ "${require_pkg_sig}" != "0" || "${require_docker_sig}" == "1" ]]; then
+      if ! verify_sha256sums_sig "${staged_sums}" "${staged_sig}"; then
+        red "✗ 安全拦截：离线 Docker 校验清单官方数字签名校验失败 (docker-offline/SHA256SUMS.sig)，疑似被篡改，中止安装！"
+        exit 1
+      fi
+      green "  ✓ 离线 Docker 校验清单官方数字签名校验通过 (docker-offline/SHA256SUMS.sig)"
+    else
+      if ! verify_sha256sums_sig "${staged_sums}" "${staged_sig}"; then
+        red "✗ 安全拦截：检测到 docker-offline/SHA256SUMS.sig 但官方数字签名校验失败，疑似被篡改，中止安装！"
+        exit 1
+      fi
+      green "  ✓ 离线 Docker 校验清单官方数字签名校验通过 (docker-offline/SHA256SUMS.sig)"
+    fi
+  else
+    if [[ "${require_docker_sig}" == "1" ]]; then
+      red "✗ 安全拦截：已启用 JINGJIE_REQUIRE_DOCKER_OFFLINE_SIG=1，但缺少官方数字签名 ${sig_file}，拒绝安装离线 Docker 安装包！"
+      exit 1
+    fi
+    amber "  ℹ 未检测到离线 Docker 官方数字签名 (${sig_file})，按历史离线包兼容模式继续执行强制 SHA-256 校验（如需强制验签可设置 JINGJIE_REQUIRE_DOCKER_OFFLINE_SIG=1）"
+  fi
+
+  if ! command -v python3 >/dev/null 2>&1 && ! command -v sha256sum >/dev/null 2>&1 && ! command -v shasum >/dev/null 2>&1; then
+    red "✗ 宿主机缺少 python3 / sha256sum / shasum，无法校验 ${sums_file}，已中止安装！"
+    exit 1
+  fi
+
+  local sum_names=() sum_hashes=()
+  local line_re='^[0-9a-fA-F]{64} [ *](\./)?[A-Za-z0-9][A-Za-z0-9._+~:-]*$'
+  local sum_line raw_hash entry_name i
+  while IFS= read -r sum_line || [[ -n "${sum_line}" ]]; do
+    sum_line="${sum_line%$'\r'}"
+    [[ -z "${sum_line}" ]] && continue
+    if [[ ! "${sum_line}" =~ ${line_re} ]]; then
+      red "✗ 安全拦截：${sums_file} 包含非法格式或路径穿越条目，中止离线 Docker 安装！"
+      exit 1
+    fi
+    raw_hash="$(printf '%s' "${sum_line:0:64}" | tr 'A-F' 'a-f')"
+    entry_name="${sum_line:66}"
+    entry_name="${entry_name#./}"
+    if [[ "${entry_name}" == *".."* || "${entry_name}" == *"/"* ]]; then
+      red "✗ 安全拦截：${sums_file} 包含非法路径条目 (${entry_name})，中止安装！"
+      exit 1
+    fi
+    for ((i = 0; i < ${#sum_names[@]}; i++)); do
+      if [[ "${sum_names[$i]}" == "${entry_name}" && "${sum_hashes[$i]}" != "${raw_hash}" ]]; then
+        red "✗ 安全拦截：${sums_file} 中存在相互冲突的重复条目 (${entry_name})，中止安装！"
+        exit 1
+      fi
+    done
+    sum_names+=("${entry_name}")
+    sum_hashes+=("${raw_hash}")
+  done < "${staged_sums}"
+
+  if [[ "${#sum_names[@]}" -eq 0 ]]; then
+    red "✗ 安全拦截：${sums_file} 为空，无法校验离线 Docker 安装包，已中止安装！"
+    exit 1
+  fi
+
+  local pkg_f pkg_base expected_hash staged_pkg stage_rc seen_pkgs=() k
+  for pkg_f in "$@"; do
+    pkg_base="$(basename -- "${pkg_f}")"
+    if [[ ! "${pkg_base}" =~ ^[A-Za-z0-9][A-Za-z0-9._+~:-]*$ || "${pkg_base}" == *".."* ]]; then
+      red "✗ 安全拦截：离线 Docker 包文件名包含非法字符 (${pkg_base})，拒绝安装！"
+      exit 1
+    fi
+    for k in "${seen_pkgs[@]:-}"; do
+      if [[ -n "${k}" && "${k}" == "${pkg_base}" ]]; then
+        red "✗ 安全拦截：检测到重复的离线包文件名 (${pkg_base})，拒绝安装！"
+        exit 1
+      fi
+    done
+    seen_pkgs+=("${pkg_base}")
+    expected_hash=""
+    for ((i = 0; i < ${#sum_names[@]}; i++)); do
+      if [[ "${sum_names[$i]}" == "${pkg_base}" ]]; then
+        expected_hash="${sum_hashes[$i]}"
+        break
+      fi
+    done
+    if [[ -z "${expected_hash}" ]]; then
+      red "✗ 安全拦截：待安装的离线包 ${pkg_base} 未登记在 ${sums_file} 中，拒绝安装！"
+      exit 1
+    fi
+    staged_pkg="${stage_dir}/pkgs/${pkg_base}"
+    stage_rc=0
+    _stage_verify_offline_file "${pkg_f}" "${staged_pkg}" 1073741824 "${expected_hash}" || stage_rc=$?
+    if [[ "${stage_rc}" -eq 3 ]]; then
+      red "✗ 安全拦截：离线包 ${pkg_base} SHA-256 校验失败（疑似被篡改或损坏），中止安装！"
+      exit 1
+    elif [[ "${stage_rc}" -ne 0 ]]; then
+      red "✗ 安全拦截：离线包 ${pkg_base} 单遍隔离读取或暂存失败（疑似符号链接或文件异常），中止安装！"
+      exit 1
+    fi
+    STAGED_DOCKER_OFFLINE_PKGS+=("${staged_pkg}")
+  done
+  rm -rf "${stage_dir}/.meta"
+  chmod 500 "${stage_dir}/pkgs" "${stage_dir}"
+  green "  ✓ 离线 Docker 安装包 SHA-256 完整性校验与私有只读暂存通过 ($# 个包)"
+}
+
 install_docker_linux() {
   if [[ "${OS_NAME}" != "Linux" ]]; then
     red "✗ 当前为 ${OS_NAME}，请先手动安装并启动 Docker Desktop 后重新运行 ./main.sh"
@@ -154,12 +763,60 @@ install_docker_linux() {
     red "✗ 自动安装 Docker 需要 root 权限，请执行：sudo ./main.sh"
     exit 1
   fi
-  if [[ -d "${DIR}/docker-offline" ]]; then
+  if [[ -d "${DIR}/docker-offline" && ! -L "${DIR}/docker-offline" ]]; then
     amber "  -> 检测到本地离线 Docker 目录 (${DIR}/docker-offline)，尝试离线安装..."
-    if compgen -G "${DIR}/docker-offline/*.rpm" >/dev/null 2>&1 && command -v rpm >/dev/null 2>&1; then
-      rpm -Uvh --replacepkgs --nodeps "${DIR}"/docker-offline/*.rpm || true
-    elif compgen -G "${DIR}/docker-offline/*.deb" >/dev/null 2>&1 && command -v dpkg >/dev/null 2>&1; then
-      dpkg -i "${DIR}"/docker-offline/*.deb || true
+    local offline_pkgs=() pkg_f
+    shopt -s nullglob
+    if command -v rpm >/dev/null 2>&1; then
+      for pkg_f in "${DIR}"/docker-offline/*.rpm; do
+        if [[ -L "${pkg_f}" || ! -f "${pkg_f}" ]]; then
+          shopt -u nullglob
+          red "✗ 安全拦截：${DIR}/docker-offline 中存在符号链接或非普通文件包 (${pkg_f})，拒绝安装！"
+          exit 1
+        fi
+        offline_pkgs+=("${pkg_f}")
+      done
+      shopt -u nullglob
+      if [[ "${#offline_pkgs[@]}" -gt 0 ]]; then
+        local offline_stage_dir=""
+        offline_stage_dir="$(mktemp -d "${TMPDIR:-/tmp}/.jingjie-docker-offline.XXXXXX")"
+        chmod 700 "${offline_stage_dir}"
+        _ACTIVE_OFFLINE_STAGE_DIR="${offline_stage_dir}"
+        trap '_cleanup_offline_stage_dir' EXIT
+        trap '_cleanup_offline_stage_dir; exit 130' INT
+        trap '_cleanup_offline_stage_dir; exit 143' TERM
+        verify_docker_offline_sha256sums "${DIR}/docker-offline" "${offline_stage_dir}" "${offline_pkgs[@]}"
+        rpm -Uvh --replacepkgs --nodeps "${STAGED_DOCKER_OFFLINE_PKGS[@]}" < /dev/null || true
+        _cleanup_offline_stage_dir
+        _ACTIVE_OFFLINE_STAGE_DIR=""
+        trap - EXIT INT TERM
+      fi
+    elif command -v dpkg >/dev/null 2>&1; then
+      for pkg_f in "${DIR}"/docker-offline/*.deb; do
+        if [[ -L "${pkg_f}" || ! -f "${pkg_f}" ]]; then
+          shopt -u nullglob
+          red "✗ 安全拦截：${DIR}/docker-offline 中存在符号链接或非普通文件包 (${pkg_f})，拒绝安装！"
+          exit 1
+        fi
+        offline_pkgs+=("${pkg_f}")
+      done
+      shopt -u nullglob
+      if [[ "${#offline_pkgs[@]}" -gt 0 ]]; then
+        local offline_stage_dir=""
+        offline_stage_dir="$(mktemp -d "${TMPDIR:-/tmp}/.jingjie-docker-offline.XXXXXX")"
+        chmod 700 "${offline_stage_dir}"
+        _ACTIVE_OFFLINE_STAGE_DIR="${offline_stage_dir}"
+        trap '_cleanup_offline_stage_dir' EXIT
+        trap '_cleanup_offline_stage_dir; exit 130' INT
+        trap '_cleanup_offline_stage_dir; exit 143' TERM
+        verify_docker_offline_sha256sums "${DIR}/docker-offline" "${offline_stage_dir}" "${offline_pkgs[@]}"
+        DEBIAN_FRONTEND=noninteractive dpkg -i "${STAGED_DOCKER_OFFLINE_PKGS[@]}" < /dev/null || true
+        _cleanup_offline_stage_dir
+        _ACTIVE_OFFLINE_STAGE_DIR=""
+        trap - EXIT INT TERM
+      fi
+    else
+      shopt -u nullglob
     fi
     if command -v docker >/dev/null 2>&1; then
       ensure_docker_running
@@ -182,13 +839,13 @@ install_docker_linux() {
       ;;
     centos|rhel|rocky|almalinux|ol|anolis|openEuler|kylin|uos)
       if command -v dnf >/dev/null 2>&1; then
-        dnf install -y dnf-plugins-core || true
-        dnf config-manager --add-repo https://mirrors.aliyun.com/docker-ce/linux/centos/docker-ce.repo || true
-        dnf install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin || dnf install -y docker docker-compose-plugin
+        dnf install -y dnf-plugins-core < /dev/null || true
+        dnf config-manager --add-repo https://mirrors.aliyun.com/docker-ce/linux/centos/docker-ce.repo < /dev/null || true
+        dnf install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin < /dev/null || dnf install -y docker docker-compose-plugin < /dev/null
       elif command -v yum >/dev/null 2>&1; then
-        yum install -y yum-utils || true
-        yum-config-manager --add-repo https://mirrors.aliyun.com/docker-ce/linux/centos/docker-ce.repo || true
-        yum install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin || yum install -y docker
+        yum install -y yum-utils < /dev/null || true
+        yum-config-manager --add-repo https://mirrors.aliyun.com/docker-ce/linux/centos/docker-ce.repo < /dev/null || true
+        yum install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin < /dev/null || yum install -y docker < /dev/null
       fi
       ;;
     *)
@@ -221,9 +878,9 @@ ensure_docker_and_compose() {
       if command -v apt-get >/dev/null 2>&1; then
         DEBIAN_FRONTEND=noninteractive apt-get update -y < /dev/null && (DEBIAN_FRONTEND=noninteractive apt-get install -y docker-compose-plugin < /dev/null || DEBIAN_FRONTEND=noninteractive apt-get install -y docker-compose-v2 < /dev/null) || true
       elif command -v dnf >/dev/null 2>&1; then
-        dnf install -y docker-compose-plugin || true
+        dnf install -y docker-compose-plugin < /dev/null || true
       elif command -v yum >/dev/null 2>&1; then
-        yum install -y docker-compose-plugin || true
+        yum install -y docker-compose-plugin < /dev/null || true
       fi
     fi
     if ! docker compose version >/dev/null 2>&1; then
@@ -241,18 +898,22 @@ validate_image_ref() {
 
 write_env_file() {
   local eng_img="$1" srv_img="$2" pull_pol="${3:-missing}"
-  if [[ -L "${DIR}/.env" ]]; then
-    red "✗ 安全拦截：检测到 ${DIR}/.env 为符号链接，拒绝写入！"
+  if [[ -L "${DIR}/.env" || -d "${DIR}/.env" ]]; then
+    red "✗ 安全拦截：检测到 ${DIR}/.env 为符号链接或目录，拒绝写入！"
     exit 1
   fi
   if ! validate_image_ref "${eng_img}" || ! validate_image_ref "${srv_img}"; then
     red "✗ 检测到非法镜像名称：ENGINE_IMAGE=${eng_img}, SERVER_IMAGE=${srv_img}"
     exit 1
   fi
+  if [[ ! "${pull_pol}" =~ ^(missing|never|always)$ ]]; then
+    red "✗ 检测到非法拉取策略：PULL_POLICY=${pull_pol}"
+    exit 1
+  fi
   local tmp_env
   tmp_env="$(mktemp "${DIR}/.env.XXXXXX")"
   chmod 600 "${tmp_env}"
-  cat > "${tmp_env}" <<EOF
+  if ! cat > "${tmp_env}" <<EOF
 # 由 main.sh 自动生成，记录当前运行的镜像版本与端口配置
 ENGINE_IMAGE=${eng_img}
 SURICATA_IMAGE=${eng_img}
@@ -266,6 +927,10 @@ OPENIPS_TLS_INBOUND_PORT=${TLS_IN_PORT}
 OPENIPS_TLS_OUTBOUND_PORT=${TLS_OUT_PORT}
 OPENIPS_CLOUD_URL=${CLOUD_URL}
 EOF
+  then
+    rm -f "${tmp_env}"
+    exit 1
+  fi
   mv -f "${tmp_env}" "${DIR}/.env"
 }
 
@@ -361,7 +1026,10 @@ def _verify_vendor_sig(pub, msg, sig):
     h = int.from_bytes(hashlib.sha512(sig[:32] + pub + msg).digest(), "little") % _L
     return _ed_encode_point(_ed_mul(_B, S)) == _ed_encode_point(_ed_add(R, _ed_mul(A, h)))
 
-data = json.loads(os.fdopen(3, "r", encoding="utf-8").read())
+raw_body = os.fdopen(3, "r", encoding="utf-8").read(262145)
+if len(raw_body) > 262144:
+    sys.exit(5)
+data = json.loads(raw_body)
 if (data.get("format") or "").strip() != "JINGJIE-RELEASE-V1":
     sys.exit(6)
 manifest_b64 = (data.get("manifest_b64") or "").strip()
@@ -377,7 +1045,7 @@ m = json.loads(manifest_raw.decode("utf-8"))
 ver = (m.get("version") or "").strip()
 srv = (m.get("server_image") or "").strip()
 eng = (m.get("engine_image") or "").strip()
-log = (m.get("changelog") or "").replace("\n", " | ").strip()
+log = re.sub(r"[\x00-\x1f\x7f]+", " ", (m.get("changelog") or "").replace("\r", " ").replace("\n", " | ")).strip()
 if not re.match(r"^v[0-9]+\.[0-9]+\.[0-9]+$", ver):
     sys.exit(2)
 if not re.match(r"^ccr\.ccs\.tencentyun\.com/jingjie/jingjie-server:v[0-9]+\.[0-9]+\.[0-9]+$", srv) or not srv.endswith(":" + ver):
@@ -477,15 +1145,31 @@ do_install_updater() {
 
   local tmp_updater
   tmp_updater="$(mktemp /usr/local/bin/.jingjie-updater.sh.XXXXXX)"
-  chmod 750 "${tmp_updater}"
-  {
+  chmod 600 "${tmp_updater}"
+  if ! {
     printf '#!/usr/bin/env bash\n'
-    printf 'set -euo pipefail\n\n'
+    printf 'set -euo pipefail\n'
+    printf 'PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"\n'
+    printf '[[ -d /snap/bin && ! -L /snap/bin ]] && PATH="${PATH}:/snap/bin"\n'
+    printf 'export PATH\n\n'
     printf 'DEPLOY_DIR=%s\n' "${q_dir}"
     printf 'PROJECT_NAME=%s\n' "${q_proj}"
     printf 'VOL_MOUNT=%s\n\n' "${q_vol}"
     cat <<'UPDATER_EOF'
 umask 077
+_UPD_PREV_ENV=""
+_UPD_TMP_ENV=""
+_cleanup_upd_temps() {
+  if [[ -n "${_UPD_TMP_ENV:-}" && -f "${_UPD_TMP_ENV}" ]]; then
+    rm -f "${_UPD_TMP_ENV}" 2>/dev/null || true
+  fi
+  if [[ -n "${_UPD_PREV_ENV:-}" && -f "${_UPD_PREV_ENV}" ]]; then
+    rm -f "${_UPD_PREV_ENV}" 2>/dev/null || true
+  fi
+}
+trap '_cleanup_upd_temps' EXIT
+trap '_cleanup_upd_temps; exit 130' INT
+trap '_cleanup_upd_temps; exit 143' TERM
 
 # All operations against UID-10001-writable ${VOL_MOUNT}/run MUST use dir_fd + O_NOFOLLOW + O_EXCL
 # to eliminate symlink / TOCTOU container-to-host root arbitrary file overwrite attacks.
@@ -678,6 +1362,8 @@ elif action == "consume_req":
                     break
                 chunks.append(buf)
                 total += len(buf)
+            if total > 65536:
+                sys.exit(12)
             raw = b"".join(chunks)
         finally:
             os.close(fd)
@@ -745,18 +1431,44 @@ PY
 }
 
 detect_current_version() {
-  local v=""
-  v="$(docker inspect -f '{{index .Config.Labels "org.jingjie.version"}}' jingjie-server 2>/dev/null || true)"
-  if [[ ! "${v}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-    local img=""
-    img="$(docker inspect -f '{{.Config.Image}}' jingjie-server 2>/dev/null || true)"
-    if [[ "${img}" =~ :(v[0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
-      v="${BASH_REMATCH[1]}"
-    else
-      v=""
+  local best="" best_maj=-1 best_min=-1 best_pat=-1
+  local cname img img_id cand maj min pat
+  local -a cands
+  local re_semver='^v([0-9]+)\.([0-9]+)\.([0-9]+)$'
+  local re_img_tag=':(v[0-9]+\.[0-9]+\.[0-9]+)(-(amd64|arm64))?(@sha256:[0-9a-f]{64})?$'
+
+  for cname in jingjie-server jingjie-engine; do
+    img="$(docker inspect -f '{{.Config.Image}}' "${cname}" 2>/dev/null || true)"
+    img_id="$(docker inspect -f '{{.Image}}' "${cname}" 2>/dev/null || true)"
+    cands=()
+    if [[ "${img}" =~ ${re_img_tag} ]]; then
+      cands+=("${BASH_REMATCH[1]}")
     fi
-  fi
-  printf '%s' "${v}"
+    cands+=(
+      "$(docker inspect -f '{{index .Config.Labels "org.opencontainers.image.version"}}' "${cname}" 2>/dev/null || true)"
+      "$(docker inspect -f '{{index .Config.Labels "org.jingjie.version"}}' "${cname}" 2>/dev/null || true)"
+    )
+    if [[ -n "${img_id}" ]]; then
+      cands+=(
+        "$(docker inspect -f '{{index .Config.Labels "org.opencontainers.image.version"}}' "${img_id}" 2>/dev/null || true)"
+        "$(docker inspect -f '{{index .Config.Labels "org.jingjie.version"}}' "${img_id}" 2>/dev/null || true)"
+      )
+    fi
+    for cand in "${cands[@]}"; do
+      if [[ "${cand}" =~ ${re_semver} ]]; then
+        maj=$((10#${BASH_REMATCH[1]}))
+        min=$((10#${BASH_REMATCH[2]}))
+        pat=$((10#${BASH_REMATCH[3]}))
+        if (( maj > best_maj || (maj == best_maj && min > best_min) || (maj == best_maj && min == best_min && pat > best_pat) )); then
+          best="${cand}"
+          best_maj="${maj}"
+          best_min="${min}"
+          best_pat="${pat}"
+        fi
+      fi
+    done
+  done
+  printf '%s' "${best}"
 }
 
 write_status() {
@@ -764,6 +1476,25 @@ write_status() {
   local now
   now="$(date '+%Y-%m-%d %H:%M:%S')"
   safe_run_ops write_status "${state}" "${prog}" "${ver}" "${msg}" "${now}" || true
+}
+
+reconcile_tmpfs_vol() {
+  local vol_name="$1"
+  shift
+  if [[ -z "${vol_name}" || "${vol_name}" == *"openips_data"* || "${vol_name}" == *"updater_run"* ]]; then
+    return 0
+  fi
+  if ! docker volume inspect "${vol_name}" >/dev/null 2>&1; then
+    return 0
+  fi
+  local vol_type vol_opts
+  vol_type="$(docker volume inspect -f '{{if .Options}}{{index .Options "type"}}{{end}}' "${vol_name}" 2>/dev/null || true)"
+  vol_opts="$(docker volume inspect -f '{{if .Options}}{{index .Options "o"}}{{end}}' "${vol_name}" 2>/dev/null || true)"
+  if [[ "${vol_type}" != "tmpfs" || ",${vol_opts}," == *",uid=10001,"* || ",${vol_opts}," != *",uid=0,"* || ",${vol_opts}," != *",gid=10001,"* || ",${vol_opts}," != *",mode=0750,"* || ",${vol_opts}," != *",noexec,"* || ",${vol_opts}," != *",nosuid,"* || ",${vol_opts}," != *",nodev,"* ]]; then
+    docker rm -f openips-server openips-suricata >/dev/null 2>&1 || true
+    docker compose "$@" rm -sf server suricata >/dev/null 2>&1 < /dev/null || true
+    docker volume rm "${vol_name}" >/dev/null 2>&1 || true
+  fi
 }
 
 process_upgrade() {
@@ -795,12 +1526,15 @@ process_upgrade() {
   fi
 
   local prev_env=""
-  if [[ -L "${DEPLOY_DIR}/.env" ]]; then
-    write_status "failed" 0 "${ver}" "检测到异常符号链接 .env 文件，已拒绝执行升级"
+  _UPD_PREV_ENV=""
+  _UPD_TMP_ENV=""
+  if [[ -L "${DEPLOY_DIR}/.env" || -d "${DEPLOY_DIR}/.env" ]]; then
+    write_status "failed" 0 "${ver}" "检测到异常符号链接或目录 .env，已拒绝执行升级"
     return
   fi
   if [[ -f "${DEPLOY_DIR}/.env" ]]; then
     prev_env="$(mktemp "${DEPLOY_DIR}/.env.bak.XXXXXX")"
+    _UPD_PREV_ENV="${prev_env}"
     chmod 600 "${prev_env}"
     cat "${DEPLOY_DIR}/.env" > "${prev_env}"
   fi
@@ -808,6 +1542,7 @@ process_upgrade() {
   write_status "restarting" 65 "${ver}" "镜像拉取完成，正在平滑重建容器（业务数据与授权证书 100% 保留）..."
   local tmp_env
   tmp_env="$(mktemp "${DEPLOY_DIR}/.env.upg.XXXXXX")"
+  _UPD_TMP_ENV="${tmp_env}"
   chmod 600 "${tmp_env}"
   if [[ -f "${DEPLOY_DIR}/.env" ]]; then
     grep -Ev '^(ENGINE_IMAGE|SURICATA_IMAGE|SERVER_IMAGE|PULL_POLICY)=' "${DEPLOY_DIR}/.env" > "${tmp_env}" || true
@@ -819,12 +1554,17 @@ process_upgrade() {
     echo "PULL_POLICY=missing"
   } >> "${tmp_env}"
   mv -f "${tmp_env}" "${DEPLOY_DIR}/.env"
+  _UPD_TMP_ENV=""
 
-  if [[ -L "${DEPLOY_DIR}/docker-compose.yml" || -L "${DEPLOY_DIR}/.docker-compose.host-mounts.yml" ]]; then
-    if [[ -n "${prev_env}" && -f "${prev_env}" ]]; then
+  if [[ -L "${DEPLOY_DIR}/docker-compose.yml" || -d "${DEPLOY_DIR}/docker-compose.yml" || -L "${DEPLOY_DIR}/.docker-compose.host-mounts.yml" || -d "${DEPLOY_DIR}/.docker-compose.host-mounts.yml" ]]; then
+    if [[ -n "${prev_env}" && -f "${prev_env}" && ! -d "${DEPLOY_DIR}/.env" ]]; then
       mv -f "${prev_env}" "${DEPLOY_DIR}/.env"
+      _UPD_PREV_ENV=""
+    else
+      _cleanup_upd_temps
+      _UPD_PREV_ENV=""
     fi
-    write_status "failed" 0 "${ver}" "检测到异常符号链接编排文件，已拒绝执行升级"
+    write_status "failed" 0 "${ver}" "检测到异常符号链接或目录编排文件，已拒绝执行升级"
     return
   fi
   local compose_args=(-p "${PROJECT_NAME}" -f "${DEPLOY_DIR}/docker-compose.yml")
@@ -835,19 +1575,18 @@ process_upgrade() {
   # 兼容从旧容器名 (openips-server / openips-suricata) 平滑迁移至 jingjie-server / jingjie-engine
   docker rm -f openips-server openips-suricata >/dev/null 2>&1 || true
 
-  # 若纯内存临时规则卷与新版 compose 配置不一致，仅平滑重建该临时卷（绝不触碰持久化业务卷 openips_data）
-  local mem_vol="${PROJECT_NAME}_openips_rules_mem"
-  local mem_vol_opts
-  mem_vol_opts="$(docker volume inspect -f '{{index .Options "o"}}' "${mem_vol}" 2>/dev/null || true)"
-  if [[ -n "${mem_vol_opts}" && "${mem_vol_opts}" == *"uid=10001"* ]]; then
-    docker compose "${compose_args[@]}" rm -sf server suricata >/dev/null 2>&1 < /dev/null || true
-    docker volume rm "${mem_vol}" >/dev/null 2>&1 || true
-  fi
+  # 若临时运行卷（openips_rules_mem / engine_ipc）与新版 compose 权限配置不一致，仅平滑重建对应临时卷（绝不触碰持久化业务卷 openips_data）
+  reconcile_tmpfs_vol "${PROJECT_NAME}_openips_rules_mem" "${compose_args[@]}"
+  reconcile_tmpfs_vol "${PROJECT_NAME}_engine_ipc" "${compose_args[@]}"
 
   if ! docker compose "${compose_args[@]}" up -d --no-build >/dev/null 2>&1 < /dev/null; then
-    if [[ -n "${prev_env}" && -f "${prev_env}" ]]; then
+    if [[ -n "${prev_env}" && -f "${prev_env}" && ! -d "${DEPLOY_DIR}/.env" ]]; then
       mv -f "${prev_env}" "${DEPLOY_DIR}/.env"
+      _UPD_PREV_ENV=""
       docker compose "${compose_args[@]}" up -d --no-build >/dev/null 2>&1 < /dev/null || true
+    else
+      _cleanup_upd_temps
+      _UPD_PREV_ENV=""
     fi
     write_status "rolled_back" 0 "${ver}" "容器启动失败，已自动回滚至上一稳定版本"
     return
@@ -868,11 +1607,16 @@ process_upgrade() {
 
   if [[ "${ok}" == "1" ]]; then
     [[ -n "${prev_env}" ]] && rm -f "${prev_env}" 2>/dev/null || true
+    _UPD_PREV_ENV=""
     write_status "succeeded" 100 "${ver}" "已成功平滑升级至 ${ver}，全部容器健康在线"
   else
-    if [[ -n "${prev_env}" && -f "${prev_env}" ]]; then
+    if [[ -n "${prev_env}" && -f "${prev_env}" && ! -d "${DEPLOY_DIR}/.env" ]]; then
       mv -f "${prev_env}" "${DEPLOY_DIR}/.env"
+      _UPD_PREV_ENV=""
       docker compose "${compose_args[@]}" up -d --no-build >/dev/null 2>&1 < /dev/null || true
+    else
+      _cleanup_upd_temps
+      _UPD_PREV_ENV=""
     fi
     write_status "rolled_back" 0 "${ver}" "新版健康自检超时，已自动回滚至上一稳定版本"
   fi
@@ -887,6 +1631,17 @@ while true; do
 done
 UPDATER_EOF
   } > "${tmp_updater}"
+  then
+    rm -f "${tmp_updater}"
+    red "✗ 写入 /usr/local/bin/jingjie-updater.sh 临时文件失败"
+    return 1
+  fi
+  if [[ -L /usr/local/bin/jingjie-updater.sh || -d /usr/local/bin/jingjie-updater.sh ]]; then
+    rm -f "${tmp_updater}"
+    red "✗ 安全拦截：/usr/local/bin/jingjie-updater.sh 为符号链接或目录，拒绝写入！"
+    return 1
+  fi
+  chmod 700 "${tmp_updater}"
   mv -f "${tmp_updater}" /usr/local/bin/jingjie-updater.sh
 
   local protect_home_line="ProtectHome=true"
@@ -898,7 +1653,7 @@ UPDATER_EOF
   local tmp_unit
   tmp_unit="$(mktemp /etc/systemd/system/.jingjie-updater.service.XXXXXX)"
   chmod 644 "${tmp_unit}"
-  cat > "${tmp_unit}" <<EOF
+  if ! cat > "${tmp_unit}" <<EOF
 [Unit]
 Description=JingJie Perimeter IDS/IPS Host Safe Auto-Updater
 After=docker.service
@@ -923,6 +1678,16 @@ LockPersonality=true
 [Install]
 WantedBy=multi-user.target
 EOF
+  then
+    rm -f "${tmp_unit}"
+    red "✗ 写入 /etc/systemd/system/jingjie-updater.service 临时文件失败"
+    return 1
+  fi
+  if [[ -L /etc/systemd/system/jingjie-updater.service || -d /etc/systemd/system/jingjie-updater.service ]]; then
+    rm -f "${tmp_unit}"
+    red "✗ 安全拦截：/etc/systemd/system/jingjie-updater.service 为符号链接或目录，拒绝写入！"
+    return 1
+  fi
   mv -f "${tmp_unit}" /etc/systemd/system/jingjie-updater.service
 
   systemctl daemon-reload
@@ -962,53 +1727,177 @@ do_deploy() {
   local ENGINE_IMG="" SERVER_IMG="" PULL_POL="missing"
   echo "[2/6] 定位部署镜像源 (架构: ${ARCH})..."
   if [[ -n "${TARGET_TAR}" ]]; then
+    if [[ -L "${TARGET_TAR}" || ! -f "${TARGET_TAR}" ]]; then
+      red "✗ 安全拦截：离线交付包路径为符号链接或非普通文件 (${TARGET_TAR})，拒绝解压！"
+      exit 1
+    fi
     if [[ "${TARGET_TAR}" != /* && "${TARGET_TAR}" != ./* ]]; then
       TARGET_TAR="./${TARGET_TAR}"
     fi
     local PKG_BASE UNPACK_ROOT UNPACK_DIR
     PKG_BASE="$(basename -- "${TARGET_TAR}" .tar.gz)"
+    UNPACK_ROOT="$(mktemp -d "${DIR}/.unpack.XXXXXX")"
+    chmod 700 "${UNPACK_ROOT}"
+    _ACTIVE_UNPACK_ROOT="${UNPACK_ROOT}"
+    trap '_cleanup_unpack_root' EXIT
+    trap '_cleanup_unpack_root; exit 130' INT
+    trap '_cleanup_unpack_root; exit 143' TERM
+    echo "  -> 发现离线包: $(basename -- "${TARGET_TAR}")，正在执行防篡改预检与安全解压..."
     if command -v python3 >/dev/null 2>&1; then
-      if ! python3 - "${TARGET_TAR}" <<'PYEOF'
-import posixpath, sys, tarfile
-tar_path = sys.argv[1]
+      # 单一 O_NOFOLLOW 文件描述符内单趟流式完成成员预检与安全解压（彻底消除 TOCTOU、getmembers() 解压放大 Gzip/PAX 炸弹与稀疏文件炸弹）
+      if ! python3 - "${TARGET_TAR}" "${UNPACK_ROOT}" <<'PYEOF'
+import gzip, os, posixpath, stat, sys, tarfile
+
+tar_path, unpack_root = sys.argv[1], sys.argv[2]
 MAX_MEMBERS = 64
-MAX_TOTAL_BYTES = 6 * 1024 * 1024 * 1024  # 6 GiB uncompressed cap against tar bombs
+MAX_TOTAL_BYTES = 6 * 1024 * 1024 * 1024  # 6 GiB uncompressed cap against tar/gzip bombs
+MAX_STREAM_BYTES = MAX_TOTAL_BYTES + 64 * 1024 * 1024  # 64 MiB header/padding headroom
+ALLOWED_TYPES = (tarfile.REGTYPE, tarfile.AREGTYPE, tarfile.DIRTYPE)
+
+class _BoundedStream:
+    def __init__(self, stream, limit):
+        self._s = stream
+        self._limit = limit
+        self._total = 0
+    def read(self, size=-1):
+        chunk = self._s.read(size)
+        if chunk:
+            self._total += len(chunk)
+            if self._total > self._limit:
+                raise ValueError("decompressed stream exceeds safety cap")
+        return chunk
+
+def ensure_safe_dir(root_fd, rel_parts):
+    cur_fd = os.dup(root_fd)
+    dflags = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_CLOEXEC", 0)
+    try:
+        for part in rel_parts:
+            try:
+                os.mkdir(part, 0o755, dir_fd=cur_fd)
+            except FileExistsError:
+                pass
+            nxt_fd = os.open(part, dflags, dir_fd=cur_fd)
+            os.close(cur_fd)
+            cur_fd = nxt_fd
+        return cur_fd
+    except Exception:
+        os.close(cur_fd)
+        raise
+
+rflags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_CLOEXEC", 0)
+dflags = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_CLOEXEC", 0)
+wflags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_CLOEXEC", 0)
+tfd = -1
+root_fd = -1
 try:
-    with tarfile.open(tar_path, "r:gz") as tf:
-        members = tf.getmembers()
-        if not members or len(members) > MAX_MEMBERS:
-            sys.exit(1)
-        total_bytes = 0
-        for m in members:
-            name = m.name
-            if not name or name.startswith("-") or any(ord(c) < 32 or ord(c) == 127 for c in name):
-                sys.exit(1)
-            if name.startswith("/") or name.startswith("\\") or ".." in name.replace("\\", "/").split("/"):
-                sys.exit(1)
-            norm = posixpath.normpath(name.replace("\\", "/"))
-            if norm.startswith("..") or norm.startswith("/") or m.islnk() or m.issym() or not (m.isreg() or m.isdir()):
-                sys.exit(1)
-            if (m.mode & 0o6000) != 0 or m.size < 0:
-                sys.exit(1)
-            total_bytes += m.size
-            if total_bytes > MAX_TOTAL_BYTES:
-                sys.exit(1)
+    tfd = os.open(tar_path, rflags)
+    root_fd = os.open(unpack_root, dflags)
+    st = os.fstat(tfd)
+    if not stat.S_ISREG(st.st_mode):
+        sys.exit(1)
+    with os.fdopen(tfd, "rb") as fobj:
+        tfd = -1
+        with gzip.GzipFile(fileobj=fobj, mode="rb") as gz:
+            bounded_gz = _BoundedStream(gz, MAX_STREAM_BYTES)
+            with tarfile.open(fileobj=bounded_gz, mode="r|") as tf:
+                member_count = 0
+                seen_files = set()
+                declared_bytes = 0
+                extracted_bytes = 0
+                for m in tf:
+                    member_count += 1
+                    if member_count > MAX_MEMBERS:
+                        sys.exit(1)
+                    name = m.name
+                    if not name or name.startswith("-") or any(ord(c) < 32 or ord(c) == 127 for c in name):
+                        sys.exit(1)
+                    if name.startswith("/") or name.startswith("\\") or "\\" in name:
+                        sys.exit(1)
+                    if m.type == tarfile.DIRTYPE and name in (".", "./"):
+                        continue
+                    raw_parts = [p for p in name.split("/") if p and p != "."]
+                    if not raw_parts or any(p == ".." or p.startswith("-") for p in raw_parts):
+                        sys.exit(1)
+                    norm = posixpath.normpath("/".join(raw_parts))
+                    if norm in ("", ".", "..") or norm.startswith("/") or norm.startswith(".."):
+                        sys.exit(1)
+                    if m.type not in ALLOWED_TYPES or m.islnk() or m.issym():
+                        sys.exit(1)
+                    if any(k.startswith("GNU.sparse") for k in (m.pax_headers or {})):
+                        sys.exit(1)
+                    if (m.mode & 0o7000) != 0 or m.size < 0:
+                        sys.exit(1)
+                    declared_bytes += m.size
+                    if declared_bytes > MAX_TOTAL_BYTES:
+                        sys.exit(1)
+                    if m.type == tarfile.DIRTYPE:
+                        dfd = ensure_safe_dir(root_fd, raw_parts)
+                        os.close(dfd)
+                        continue
+                    if norm in seen_files:
+                        sys.exit(1)
+                    seen_files.add(norm)
+                    parent_fd = ensure_safe_dir(root_fd, raw_parts[:-1])
+                    try:
+                        src = tf.extractfile(m)
+                        if src is None:
+                            sys.exit(1)
+                        mode = 0o755 if (m.mode & 0o100) else 0o644
+                        ofd = os.open(raw_parts[-1], wflags, mode, dir_fd=parent_fd)
+                        try:
+                            with src:
+                                while True:
+                                    chunk = src.read(1024 * 1024)
+                                    if not chunk:
+                                        break
+                                    extracted_bytes += len(chunk)
+                                    if extracted_bytes > MAX_TOTAL_BYTES:
+                                        sys.exit(1)
+                                    view = memoryview(chunk)
+                                    off = 0
+                                    while off < len(view):
+                                        n = os.write(ofd, view[off:])
+                                        if n <= 0:
+                                            sys.exit(1)
+                                        off += n
+                            os.fchmod(ofd, mode)
+                        finally:
+                            os.close(ofd)
+                    finally:
+                        os.close(parent_fd)
+                if member_count == 0:
+                    sys.exit(1)
+except SystemExit:
+    raise
 except Exception:
     sys.exit(1)
+finally:
+    if tfd >= 0:
+        os.close(tfd)
+    if root_fd >= 0:
+        os.close(root_fd)
 PYEOF
       then
-        red "✗ 拒绝解压：离线包未通过安全完整性与防路径穿越预检"
+        red "✗ 拒绝解压：离线包未通过安全完整性、防路径穿越或大小限制预检"
         exit 1
       fi
     else
-      # 无 python3 时的纯 Shell Fail-Closed 防路径穿越与防符号链接预检（兼容 GNU tar 与 BSD tar）
+      # 无 python3 时的纯 Shell Fail-Closed 隔离副本预检与解压（消除共享目录 TOCTOU，兼容 GNU tar 与 BSD tar）
+      local staged_tar="${UNPACK_ROOT}/.archive.tar.gz"
+      cp -P -- "${TARGET_TAR}" "${staged_tar}"
+      if [[ -L "${staged_tar}" || ! -f "${staged_tar}" ]]; then
+        red "✗ 安全拦截：离线交付包在隔离复制阶段被替换为符号链接或非普通文件，拒绝解压！"
+        exit 1
+      fi
+      chmod 600 "${staged_tar}"
+      local max_stream_bytes=6509559808
       local tar_list tar_paths tar_line entry_type entry_path
-      tar_list="$(tar -tvzf "${TARGET_TAR}" 2>/dev/null)" || {
-        red "✗ 拒绝解压：离线包无法读取或已损坏"
+      tar_list="$(stream_gunzip_bounded "${staged_tar}" "${max_stream_bytes}" | tar -tvf - 2>/dev/null)" || {
+        red "✗ 拒绝解压：离线包无法读取、已损坏或解压流超出安全上限"
         exit 1
       }
-      tar_paths="$(tar -tzf "${TARGET_TAR}" 2>/dev/null)" || {
-        red "✗ 拒绝解压：离线包路径列表无法读取或已损坏"
+      tar_paths="$(stream_gunzip_bounded "${staged_tar}" "${max_stream_bytes}" | tar -tf - 2>/dev/null)" || {
+        red "✗ 拒绝解压：离线包路径列表无法读取、已损坏或解压流超出安全上限"
         exit 1
       }
       if [[ -z "${tar_list}" || -z "${tar_paths}" ]]; then
@@ -1026,46 +1915,100 @@ PYEOF
         red "✗ 拒绝解压：离线包文件条目数超出安全上限 (${list_lines} > 64)"
         exit 1
       fi
+      local max_total_bytes=6442450944
+      local total_unpacked_bytes=0
+      local tf1 tf2 tf3 tf4 tf5 entry_size
       while IFS= read -r tar_line; do
         [[ -z "${tar_line}" ]] && continue
         entry_type="${tar_line:0:1}"
+        if [[ "${entry_type}" == "S" ]]; then
+          red "✗ 拒绝解压：离线包包含稀疏文件条目，存在解压膨胀风险"
+          exit 1
+        fi
         if [[ "${entry_type}" != "-" && "${entry_type}" != "d" ]]; then
           red "✗ 拒绝解压：离线包包含非普通文件/目录条目（疑似符号链接或设备节点）"
           exit 1
         fi
-        if [[ "${tar_line:1:9}" == *[sS]* ]]; then
-          red "✗ 拒绝解压：离线包包含异常 SUID/SGID 特殊权限位条目"
+        if [[ "${tar_line:1:9}" == *[sStT]* ]]; then
+          red "✗ 拒绝解压：离线包包含异常 SUID/SGID/Sticky 特殊权限位条目"
           exit 1
         fi
         if [[ "${tar_line}" == *" -> "* || "${tar_line}" == *" link to "* ]]; then
           red "✗ 拒绝解压：离线包包含符号链接或硬链接条目"
           exit 1
         fi
-      done <<< "${tar_list}"
-      while IFS= read -r entry_path; do
-        [[ -z "${entry_path}" ]] && continue
-        if [[ "${entry_path}" == /* || "${entry_path}" == -* || "${entry_path}" == \\* || "${entry_path}" == *"\\"* || "${entry_path}" == ".." || "${entry_path}" == "../"* || "${entry_path}" == *"/.." || "${entry_path}" == *"/../"* || "${entry_path}" =~ [[:cntrl:]] ]]; then
-          red "✗ 拒绝解压：离线包包含非法绝对路径或路径穿越条目: ${entry_path}"
+        read -r tf1 tf2 tf3 tf4 tf5 _ <<< "${tar_line}"
+        if [[ "${tf2}" == *"/"* ]]; then
+          entry_size="${tf3}"
+        else
+          entry_size="${tf5}"
+        fi
+        if [[ ! "${entry_size}" =~ ^[0-9]+$ || ${#entry_size} -gt 15 ]]; then
+          red "✗ 拒绝解压：离线包成员体积字段异常 (${entry_size})"
           exit 1
         fi
+        if (( entry_size > max_total_bytes )); then
+          red "✗ 拒绝解压：离线包单文件体积超出 6 GiB 安全上限"
+          exit 1
+        fi
+        total_unpacked_bytes=$((total_unpacked_bytes + entry_size))
+        if (( total_unpacked_bytes > max_total_bytes )); then
+          red "✗ 拒绝解压：离线包累计解压体积超出 6 GiB 安全上限"
+          exit 1
+        fi
+      done <<< "${tar_list}"
+      local seen_tar_files=() seen_p norm_path raw_part
+      while IFS= read -r entry_path; do
+        if [[ -z "${entry_path}" ]]; then
+          red "✗ 拒绝解压：离线包包含空路径条目"
+          exit 1
+        fi
+        if [[ "${entry_path}" == /* || "${entry_path}" == -* || "${entry_path}" == \\* || "${entry_path}" == *"\\"* || "${entry_path}" == ".." || "${entry_path}" == "../"* || "${entry_path}" == *"/.." || "${entry_path}" == *"/../"* || "${entry_path}" == *"/-"* || "${entry_path}" =~ [[:cntrl:]] ]]; then
+          red "✗ 拒绝解压：离线包包含非法绝对路径、选项注入或路径穿越条目: ${entry_path}"
+          exit 1
+        fi
+        IFS='/' read -r -a _path_parts <<< "${entry_path}"
+        norm_path=""
+        for raw_part in "${_path_parts[@]}"; do
+          [[ -z "${raw_part}" || "${raw_part}" == "." ]] && continue
+          if [[ "${raw_part}" == ".." || "${raw_part}" == -* ]]; then
+            red "✗ 拒绝解压：离线包包含非法路径段条目: ${entry_path}"
+            exit 1
+          fi
+          norm_path="${norm_path:+${norm_path}/}${raw_part}"
+        done
+        if [[ -z "${norm_path}" ]]; then
+          continue
+        fi
+        if [[ "${entry_path}" != */ ]]; then
+          for seen_p in "${seen_tar_files[@]:-}"; do
+            if [[ -n "${seen_p}" && "${seen_p}" == "${norm_path}" ]]; then
+              red "✗ 拒绝解压：离线包包含重复文件路径条目: ${entry_path}"
+              exit 1
+            fi
+          done
+          seen_tar_files+=("${norm_path}")
+        fi
       done <<< "${tar_paths}"
+      ( umask 077; stream_gunzip_bounded "${staged_tar}" "${max_stream_bytes}" | tar --no-same-owner --no-same-permissions -xf - -C "${UNPACK_ROOT}" )
+      rm -f "${staged_tar}"
+      local bad_extracted
+      bad_extracted="$(find "${UNPACK_ROOT}" \( -type l -o -type b -o -type c -o -type p -o -type s -o -perm -4000 -o -perm -2000 \) 2>/dev/null || true)"
+      if [[ -n "${bad_extracted}" ]]; then
+        red "✗ 拒绝解压：解压后检测到非法符号链接、特殊设备节点或特权位文件，已中止部署！"
+        exit 1
+      fi
     fi
-    UNPACK_ROOT="$(mktemp -d "${DIR}/.unpack.XXXXXX")"
-    chmod 700 "${UNPACK_ROOT}"
-    _ACTIVE_UNPACK_ROOT="${UNPACK_ROOT}"
-    trap '_cleanup_unpack_root' EXIT
-    echo "  -> 发现离线包: $(basename "${TARGET_TAR}")，正在安全解压..."
-    tar --no-same-owner --no-same-permissions -xzf "${TARGET_TAR}" -C "${UNPACK_ROOT}"
-    if [[ -d "${UNPACK_ROOT}/${PKG_BASE}" ]]; then
+    if [[ -n "${PKG_BASE}" && "${PKG_BASE}" != "." && "${PKG_BASE}" != ".." && "${PKG_BASE}" != *"/"* && -d "${UNPACK_ROOT}/${PKG_BASE}" && ! -L "${UNPACK_ROOT}/${PKG_BASE}" ]]; then
       UNPACK_DIR="${UNPACK_ROOT}/${PKG_BASE}"
     else
       UNPACK_DIR="$(find "${UNPACK_ROOT}" -mindepth 1 -maxdepth 1 -type d | head -n 1 || true)"
       [[ -z "${UNPACK_DIR}" ]] && UNPACK_DIR="${UNPACK_ROOT}"
     fi
 
-    if [[ "${JINGJIE_REQUIRE_PKG_SIG:-0}" == "1" ]]; then
-      if [[ ! -f "${UNPACK_DIR}/SHA256SUMS" || ! -f "${UNPACK_DIR}/SHA256SUMS.sig" ]]; then
-        red "✗ 已开启强制验签 (JINGJIE_REQUIRE_PKG_SIG=1)，但离线包缺少 SHA256SUMS 或 SHA256SUMS.sig，中止部署！"
+    if [[ "${JINGJIE_REQUIRE_PKG_SIG:-1}" != "0" ]]; then
+      if [[ -L "${UNPACK_DIR}/SHA256SUMS" || ! -f "${UNPACK_DIR}/SHA256SUMS" || -L "${UNPACK_DIR}/SHA256SUMS.sig" || ! -f "${UNPACK_DIR}/SHA256SUMS.sig" ]]; then
+        red "✗ 安全拦截：默认强制校验官方数字签名，但离线包缺少 SHA256SUMS 或 SHA256SUMS.sig（或存在符号链接），已中止部署！（极少数历史无签旧包可显式设置 JINGJIE_REQUIRE_PKG_SIG=0 兼容部署）"
         exit 1
       fi
     fi
@@ -1077,129 +2020,13 @@ PYEOF
         exit 1
       fi
       if [[ -f "${UNPACK_DIR}/SHA256SUMS.sig" || -L "${UNPACK_DIR}/SHA256SUMS.sig" ]]; then
-        if [[ -L "${UNPACK_DIR}/SHA256SUMS.sig" ]]; then
-          red "✗ 拒绝校验：SHA256SUMS.sig 为符号链接"
-          exit 1
-        fi
-        local sig_ok=0
-        if command -v python3 >/dev/null 2>&1; then
-          if python3 - "${UNPACK_DIR}/SHA256SUMS" "${UNPACK_DIR}/SHA256SUMS.sig" <<'PYEOF'
-import base64, hashlib, sys
-
-PUBS = [
-    bytes.fromhex("4373cd99ea02409abb1a61e87ded99f8bb8b889b0f5bb5db960a083551d49b5c"),
-    bytes.fromhex("a12634b492c620a26687c67fda4729fc213d2436cb6b806e22cd776cc49d2e0a"),
-]
-_Q = 2**255 - 19
-_L = 2**252 + 27742317777372353535851937790883648493
-_D = (-121665 * pow(121666, _Q - 2, _Q)) % _Q
-_I = pow(2, (_Q - 1) // 4, _Q)
-
-def _ed_add(P, Q):
-    X1, Y1, Z1, T1 = P
-    X2, Y2, Z2, T2 = Q
-    A = ((Y1 - X1) * (Y2 - X2)) % _Q
-    B = ((Y1 + X1) * (Y2 + X2)) % _Q
-    C = (2 * T1 * T2 * _D) % _Q
-    D = (2 * Z1 * Z2) % _Q
-    E, F, G, H = (B - A) % _Q, (D - C) % _Q, (D + C) % _Q, (B + A) % _Q
-    return ((E * F) % _Q, (G * H) % _Q, (F * G) % _Q, (E * H) % _Q)
-
-def _ed_mul(P, e):
-    R = (0, 1, 1, 0)
-    while e > 0:
-        if e & 1:
-            R = _ed_add(R, P)
-        P = _ed_add(P, P)
-        e >>= 1
-    return R
-
-def _ed_decode_point(b):
-    if len(b) != 32:
-        return None
-    y = int.from_bytes(b, "little")
-    sign = y >> 255
-    y &= (1 << 255) - 1
-    if y >= _Q:
-        return None
-    u = (y * y - 1) % _Q
-    v = (_D * y * y + 1) % _Q
-    v3 = pow(v, 3, _Q)
-    v7 = (v3 * v3 * v) % _Q
-    x = (u * v3 * pow(u * v7, (_Q - 5) // 8, _Q)) % _Q
-    vx2 = (v * x * x) % _Q
-    if vx2 == (-u) % _Q:
-        x = (x * _I) % _Q
-    elif vx2 != u:
-        return None
-    if x == 0 and sign:
-        return None
-    if (x & 1) != sign:
-        x = _Q - x
-    return (x, y, 1, (x * y) % _Q)
-
-def _ed_encode_point(P):
-    X, Y, Z, _ = P
-    zi = pow(Z, _Q - 2, _Q)
-    return (((Y * zi) % _Q) | ((((X * zi) % _Q) & 1) << 255)).to_bytes(32, "little")
-
-_B = _ed_decode_point(((4 * pow(5, _Q - 2, _Q)) % _Q).to_bytes(32, "little"))
-
-def _verify_vendor_sig(pub, msg, sig):
-    if len(pub) != 32 or len(sig) != 64:
-        return False
-    A = _ed_decode_point(pub)
-    R = _ed_decode_point(sig[:32])
-    S = int.from_bytes(sig[32:], "little")
-    if A is None or R is None or S >= _L:
-        return False
-    h = int.from_bytes(hashlib.sha512(sig[:32] + pub + msg).digest(), "little") % _L
-    return _ed_encode_point(_ed_mul(_B, S)) == _ed_encode_point(_ed_add(R, _ed_mul(A, h)))
-
-with open(sys.argv[1], "rb") as f:
-    sums_raw = f.read()
-with open(sys.argv[2], "r", encoding="utf-8") as f:
-    sig_b64 = f.read().strip()
-try:
-    sig_raw = base64.b64decode(sig_b64, validate=True)
-except Exception:
-    sys.exit(2)
-msg = b"JINGJIE-SHA256SUMS-SIG-V1|" + sums_raw
-sys.exit(0 if any(_verify_vendor_sig(pub, msg, sig_raw) for pub in PUBS) else 3)
-PYEOF
-          then
-            sig_ok=1
-          fi
-        elif command -v openssl >/dev/null 2>&1; then
-          local sig_tmpd
-          sig_tmpd="$(mktemp -d "${UNPACK_ROOT}/.sig.XXXXXX")"
-          chmod 700 "${sig_tmpd}"
-          printf 'JINGJIE-SHA256SUMS-SIG-V1|' > "${sig_tmpd}/msg.bin"
-          cat "${UNPACK_DIR}/SHA256SUMS" >> "${sig_tmpd}/msg.bin"
-          if tr -d ' \t\r\n' < "${UNPACK_DIR}/SHA256SUMS.sig" | openssl base64 -d -A > "${sig_tmpd}/sig.bin" 2>/dev/null; then
-            local spki
-            for spki in \
-              "MCowBQYDK2VwAyEAQ3PNmeoCQJq7GmHofe2Z+LuLiJsPW7XblgoINVHUm1w=" \
-              "MCowBQYDK2VwAyEAoSY0tJLGIKJmh8Z/2kcp/CE9JDbLa4BuIs13bMSdLgo="; do
-              printf '-----BEGIN PUBLIC KEY-----\n%s\n-----END PUBLIC KEY-----\n' "${spki}" > "${sig_tmpd}/pub.pem"
-              if openssl pkeyutl -verify -pubin -inkey "${sig_tmpd}/pub.pem" -rawin -in "${sig_tmpd}/msg.bin" -sigfile "${sig_tmpd}/sig.bin" >/dev/null 2>&1; then
-                sig_ok=1
-                break
-              fi
-            done
-          fi
-          rm -rf "${sig_tmpd}"
-        else
-          red "✗ 宿主机缺少 python3 与 openssl，无法校验官方数字签名"
-          exit 1
-        fi
-        if [[ "${sig_ok}" -ne 1 ]]; then
+        if ! verify_sha256sums_sig "${UNPACK_DIR}/SHA256SUMS" "${UNPACK_DIR}/SHA256SUMS.sig"; then
           red "✗ 离线交付包官方数字签名校验失败 (SHA256SUMS.sig)，疑似被篡改，立即中止部署！"
           exit 1
         fi
         green "✓ 离线交付包官方数字签名校验通过 (SHA256SUMS.sig)"
       else
-        amber "⚠ 未检测到 SHA256SUMS.sig（旧版离线包兼容模式；如需强制要求官方签名请设置 JINGJIE_REQUIRE_PKG_SIG=1）"
+        amber "⚠ 未检测到 SHA256SUMS.sig（已通过 JINGJIE_REQUIRE_PKG_SIG=0 显式启用历史无签旧包兼容模式，请确认交付包来源可信）"
       fi
       local sums_count=0 sums_has_tgz=0 sums_has_tar=0 sum_line sum_fname
       local sums_line_re='^[0-9a-fA-F]{64} [ *][A-Za-z0-9][A-Za-z0-9._-]*$'
@@ -1214,8 +2041,8 @@ PYEOF
           red "✗ 拒绝校验：SHA256SUMS 包含非法路径条目: ${sum_fname}"
           exit 1
         fi
-        if [[ -L "${UNPACK_DIR}/${sum_fname}" ]]; then
-          red "✗ 拒绝校验：解压目标文件为符号链接: ${sum_fname}"
+        if [[ -L "${UNPACK_DIR}/${sum_fname}" || ! -f "${UNPACK_DIR}/${sum_fname}" ]]; then
+          red "✗ 拒绝校验：解压目标文件不存在、为符号链接或非普通文件: ${sum_fname}"
           exit 1
         fi
         if [[ "${sum_fname}" == "images.tar.gz" ]]; then
@@ -1256,7 +2083,7 @@ PYEOF
     fi
     local LOAD_OUT=""
     if [[ -f "${UNPACK_DIR}/images.tar.gz" ]]; then
-      LOAD_OUT="$(gzip -dc "${UNPACK_DIR}/images.tar.gz" | docker load | tee /dev/stderr)"
+      LOAD_OUT="$(stream_gunzip_bounded "${UNPACK_DIR}/images.tar.gz" | docker load | tee /dev/stderr)"
     elif [[ -f "${UNPACK_DIR}/images.tar" ]]; then
       LOAD_OUT="$(docker load -i "${UNPACK_DIR}/images.tar" | tee /dev/stderr)"
     else
@@ -1265,10 +2092,14 @@ PYEOF
     fi
     ENGINE_IMG="$(printf '%s\n' "${LOAD_OUT}" | awk '/Loaded image:.*(jingjie-engine|ips-suricata):/ {print $NF; exit}' || true)"
     SERVER_IMG="$(printf '%s\n' "${LOAD_OUT}" | awk '/Loaded image:.*(jingjie-server|ips-server):/ {print $NF; exit}' || true)"
+    if [[ -z "${ENGINE_IMG}" || -z "${SERVER_IMG}" ]] || ! validate_image_ref "${ENGINE_IMG}" || ! validate_image_ref "${SERVER_IMG}"; then
+      red "✗ 离线镜像归档未包含合法的靖界引擎与控制台镜像（ENGINE=${ENGINE_IMG:-空}, SERVER=${SERVER_IMG:-空}），已中止部署！"
+      exit 1
+    fi
     PULL_POL="never"
     _cleanup_unpack_root
     _ACTIVE_UNPACK_ROOT=""
-    trap - EXIT
+    trap - EXIT INT TERM
     green "✓ 离线镜像导入完成：${ENGINE_IMG} & ${SERVER_IMG}"
   else
     echo "[3/6] 未检测到本地离线包，优先尝试拉取官方云端最新镜像 (腾讯云 TCR)..."
@@ -1308,15 +2139,9 @@ PYEOF
 
   echo "[5/6] 启动靖界检测引擎与安全控制台..."
   build_compose_args
-  local MEM_VOL="${PROJECT_NAME}_openips_rules_mem"
-  local MEM_VOL_OPTS
-  MEM_VOL_OPTS="$(docker volume inspect -f '{{index .Options "o"}}' "${MEM_VOL}" 2>/dev/null || true)"
-  if [[ -n "${MEM_VOL_OPTS}" && "${MEM_VOL_OPTS}" == *"uid=10001"* ]]; then
-    "${COMPOSE_CMD[@]}" "${COMPOSE_ARGS[@]}" rm -sf server suricata >/dev/null 2>&1 < /dev/null || true
-    docker volume rm "${MEM_VOL}" >/dev/null 2>&1 || true
-  fi
-  # 若存在旧版容器名，先平滑移除（绝不触碰数据卷 openips_data），避免端口占用
+  # 若存在旧版容器名，先平滑移除（绝不触碰数据卷 openips_data），避免端口占用或临时卷挂载冲突
   docker rm -f openips-server openips-suricata >/dev/null 2>&1 || true
+  reconcile_runtime_tmpfs_vols
   "${COMPOSE_CMD[@]}" "${COMPOSE_ARGS[@]}" up -d --no-build < /dev/null
 
   echo "[6/6] 等待容器健康自检就绪 (healthy)..."
@@ -1434,12 +2259,18 @@ do_upgrade() {
   green "✓ 镜像拉取完成"
 
   local prev_env=""
-  if [[ -L "${DIR}/.env" ]]; then
-    red "✗ 安全拦截：检测到 ${DIR}/.env 为符号链接，拒绝读取或覆盖"
+  if [[ -L "${DIR}/.env" || -d "${DIR}/.env" ]]; then
+    red "✗ 安全拦截：检测到 ${DIR}/.env 为符号链接或目录，拒绝读取或覆盖"
     exit 1
   fi
+  _ACTIVE_UPG_PREV_ENV=""
+  _ACTIVE_UPG_TMP_ENV=""
+  trap '_cleanup_upgrade_temps' EXIT
+  trap '_cleanup_upgrade_temps; exit 130' INT
+  trap '_cleanup_upgrade_temps; exit 143' TERM
   if [[ -f "${DIR}/.env" ]]; then
     prev_env="$(mktemp "${DIR}/.env.bak.XXXXXX")"
+    _ACTIVE_UPG_PREV_ENV="${prev_env}"
     chmod 600 "${prev_env}"
     cat "${DIR}/.env" > "${prev_env}"
   fi
@@ -1447,12 +2278,12 @@ do_upgrade() {
   echo "[3/4] 平滑切换至 ${target_ver}（业务数据卷、自定义端口配置与授权证书 100% 保留）..."
   if [[ -f "${DIR}/.env" ]]; then
     if ! validate_image_ref "${eng_img}" || ! validate_image_ref "${srv_img}"; then
-      [[ -n "${prev_env}" ]] && rm -f "${prev_env}" 2>/dev/null || true
       red "✗ 检测到非法镜像名称：ENGINE_IMAGE=${eng_img}, SERVER_IMAGE=${srv_img}"
       exit 1
     fi
     local tmp_upg_env
     tmp_upg_env="$(mktemp "${DIR}/.env.upg.XXXXXX")"
+    _ACTIVE_UPG_TMP_ENV="${tmp_upg_env}"
     chmod 600 "${tmp_upg_env}"
     grep -Ev '^(ENGINE_IMAGE|SURICATA_IMAGE|SERVER_IMAGE|PULL_POLICY)=' "${DIR}/.env" > "${tmp_upg_env}" || true
     {
@@ -1462,39 +2293,42 @@ do_upgrade() {
       echo "PULL_POLICY=missing"
     } >> "${tmp_upg_env}"
     mv -f "${tmp_upg_env}" "${DIR}/.env"
+    _ACTIVE_UPG_TMP_ENV=""
   else
     write_env_file "${eng_img}" "${srv_img}" "missing"
   fi
   build_compose_args
-  local MEM_VOL="${PROJECT_NAME}_openips_rules_mem"
-  local MEM_VOL_OPTS
-  MEM_VOL_OPTS="$(docker volume inspect -f '{{index .Options "o"}}' "${MEM_VOL}" 2>/dev/null || true)"
-  if [[ -n "${MEM_VOL_OPTS}" && "${MEM_VOL_OPTS}" == *"uid=10001"* ]]; then
-    "${COMPOSE_CMD[@]}" "${COMPOSE_ARGS[@]}" rm -sf server suricata >/dev/null 2>&1 < /dev/null || true
-    docker volume rm "${MEM_VOL}" >/dev/null 2>&1 || true
-  fi
   docker rm -f openips-server openips-suricata >/dev/null 2>&1 || true
+  reconcile_runtime_tmpfs_vols
   if ! "${COMPOSE_CMD[@]}" "${COMPOSE_ARGS[@]}" up -d --no-build < /dev/null; then
     red "✗ 新版容器启动失败，正在自动回滚..."
-    if [[ -n "${prev_env}" && -f "${prev_env}" ]]; then
+    if [[ -n "${prev_env}" && -f "${prev_env}" && ! -d "${DIR}/.env" ]]; then
       mv -f "${prev_env}" "${DIR}/.env"
+      _ACTIVE_UPG_PREV_ENV=""
       "${COMPOSE_CMD[@]}" "${COMPOSE_ARGS[@]}" up -d --no-build < /dev/null || true
     fi
+    _cleanup_upgrade_temps
+    trap - EXIT INT TERM
     exit 1
   fi
 
   echo "[4/4] 等待新版容器健康自检（最多 36 秒，失败自动回滚）..."
   if wait_containers_healthy 18; then
-    rm -f "${prev_env}" 2>/dev/null || true
+    [[ -n "${prev_env}" ]] && rm -f "${prev_env}" 2>/dev/null || true
+    _ACTIVE_UPG_PREV_ENV=""
+    trap - EXIT INT TERM
     do_install_updater 1 || true
     green "✓ 靖界已成功平滑升级至 ${target_ver}！"
     docker ps --filter "name=jingjie-" --format "table {{.Names}}\t{{.Image}}\t{{.Status}}"
   else
     red "✗ 新版健康自检未通过，正在自动回滚到升级前版本..."
-    if [[ -n "${prev_env}" && -f "${prev_env}" ]]; then
+    if [[ -n "${prev_env}" && -f "${prev_env}" && ! -d "${DIR}/.env" ]]; then
       mv -f "${prev_env}" "${DIR}/.env"
+      _ACTIVE_UPG_PREV_ENV=""
       "${COMPOSE_CMD[@]}" "${COMPOSE_ARGS[@]}" up -d --no-build < /dev/null || true
     fi
+    _cleanup_upgrade_temps
+    trap - EXIT INT TERM
     exit 1
   fi
 }
@@ -1506,7 +2340,7 @@ do_restart() {
   ensure_docker_and_compose
   build_compose_args
   cyan "-> 正在重启靖界服务..."
-  "${COMPOSE_CMD[@]}" "${COMPOSE_ARGS[@]}" restart
+  "${COMPOSE_CMD[@]}" "${COMPOSE_ARGS[@]}" restart < /dev/null
   wait_containers_healthy 20 || true
   green "✓ 重启完成"
   docker ps --filter "name=jingjie-" --format "table {{.Names}}\t{{.Image}}\t{{.Status}}"
@@ -1547,10 +2381,10 @@ do_uninstall() {
     read -r -p "是否同时删除全部业务数据、告警库与授权证书数据卷 (${PROJECT_NAME}_openips_data)？[y/N]: " purge_data
   fi
   if [[ "${purge_data}" =~ ^[Yy]$ ]]; then
-    "${COMPOSE_CMD[@]}" "${COMPOSE_ARGS[@]}" down -v
+    "${COMPOSE_CMD[@]}" "${COMPOSE_ARGS[@]}" down -v < /dev/null
     green "✓ 已彻底卸载容器及业务数据卷。"
   else
-    "${COMPOSE_CMD[@]}" "${COMPOSE_ARGS[@]}" down
+    "${COMPOSE_CMD[@]}" "${COMPOSE_ARGS[@]}" down < /dev/null
     green "✓ 已停止并移除容器（业务数据卷与授权证书已安全保留，后续重新部署可直接继承）。"
   fi
 }

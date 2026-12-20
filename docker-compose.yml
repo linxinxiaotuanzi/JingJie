@@ -7,7 +7,7 @@
 name: jingjie
 services:
   suricata:
-    image: ${ENGINE_IMAGE:-ccr.ccs.tencentyun.com/jingjie/jingjie-engine:v1.4.6}
+    image: ${ENGINE_IMAGE:-ccr.ccs.tencentyun.com/jingjie/jingjie-engine:v1.5.0}
     pull_policy: ${PULL_POLICY:-missing}
     container_name: jingjie-engine
     restart: unless-stopped
@@ -34,6 +34,7 @@ services:
       - TZ=${TZ:-Asia/Shanghai}
       - OPENIPS_DATA_DIR=/data
       - OPENIPS_RULES_MEM_DIR=/run/openips-rules
+      - SURICATA_AGENT_SOCK=/run/engine-ipc/suricata-agent.sock
       - SURICATA_MODE=${SURICATA_MODE:-ids}
       - SURICATA_INTERFACE=${SURICATA_INTERFACE:-}
     tmpfs:
@@ -43,6 +44,7 @@ services:
       - /var/log/suricata:rw,noexec,nosuid,nodev,size=32m
     volumes:
       - openips_data:/data
+      - engine_ipc:/run/engine-ipc
       - openips_rules_mem:/run/openips-rules
     healthcheck:
       test: ["CMD", "/usr/local/bin/suricata-agent", "--healthcheck"]
@@ -52,7 +54,7 @@ services:
       start_period: 25s
 
   server:
-    image: ${SERVER_IMAGE:-ccr.ccs.tencentyun.com/jingjie/jingjie-server:v1.4.6}
+    image: ${SERVER_IMAGE:-ccr.ccs.tencentyun.com/jingjie/jingjie-server:v1.5.0}
     pull_policy: ${PULL_POLICY:-missing}
     container_name: jingjie-server
     restart: unless-stopped
@@ -86,12 +88,15 @@ services:
       - OPENIPS_LISTEN_ADDR=:8080
       - OPENIPS_DATA_DIR=/data
       - OPENIPS_RULES_MEM_DIR=/run/openips-rules
+      - SURICATA_AGENT_SOCK=/run/engine-ipc/suricata-agent.sock
       - OPENIPS_STATIC_DIR=/app/web
       - OPENIPS_CLOUD_URL=${OPENIPS_CLOUD_URL:-https://openips.fondness.com.cn}
     tmpfs:
       - /tmp:rw,noexec,nosuid,nodev,size=64m,uid=10001,gid=10001
     volumes:
       - openips_data:/data
+      - updater_run:/data/run
+      - engine_ipc:/run/engine-ipc
       - openips_rules_mem:/run/openips-rules:ro
     healthcheck:
       test: ["CMD", "/openips-server", "--healthcheck"]
@@ -101,7 +106,7 @@ services:
       start_period: 15s
 
   docker-proxy:
-    image: ${SERVER_IMAGE:-ccr.ccs.tencentyun.com/jingjie/jingjie-server:v1.4.6}
+    image: ${SERVER_IMAGE:-ccr.ccs.tencentyun.com/jingjie/jingjie-server:v1.5.0}
     pull_policy: ${PULL_POLICY:-missing}
     container_name: jingjie-docker-proxy
     restart: unless-stopped
@@ -125,17 +130,22 @@ services:
       - TZ=${TZ:-Asia/Shanghai}
       - DOCKER_PROXY_LISTEN=:2375
       - DOCKER_SOCKET=/var/run/docker.sock
+      - DOCKER_PROXY_AUTH_TOKEN_FILE=/run/proxy-auth/token
+      - OPENIPS_CLOUD_URL=${OPENIPS_CLOUD_URL:-https://openips.fondness.com.cn}
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
+      - updater_proxy_auth:/run/proxy-auth
 
   updater:
-    image: ${SERVER_IMAGE:-ccr.ccs.tencentyun.com/jingjie/jingjie-server:v1.4.6}
+    image: ${SERVER_IMAGE:-ccr.ccs.tencentyun.com/jingjie/jingjie-server:v1.5.0}
     pull_policy: ${PULL_POLICY:-missing}
     container_name: jingjie-updater
     restart: unless-stopped
     depends_on:
-      - server
-      - docker-proxy
+      server:
+        condition: service_healthy
+      docker-proxy:
+        condition: service_started
     user: "0:0"
     read_only: true
     privileged: false
@@ -159,8 +169,10 @@ services:
       - TZ=${TZ:-Asia/Shanghai}
       - OPENIPS_DATA_DIR=/data
       - DOCKER_HOST=http://docker-proxy:2375
+      - DOCKER_PROXY_AUTH_TOKEN_FILE=/run/proxy-auth/token
     volumes:
-      - openips_data:/data
+      - updater_run:/data/run
+      - updater_proxy_auth:/run/proxy-auth:ro
 
 networks:
   updater_internal:
@@ -169,9 +181,22 @@ networks:
 
 volumes:
   openips_data:
+  updater_run:
+  engine_ipc:
+    driver: local
+    driver_opts:
+      type: tmpfs
+      device: tmpfs
+      o: "size=4m,mode=0750,uid=0,gid=10001,noexec,nosuid,nodev"
   openips_rules_mem:
     driver: local
     driver_opts:
       type: tmpfs
       device: tmpfs
       o: "size=128m,mode=0750,uid=0,gid=10001,noexec,nosuid,nodev"
+  updater_proxy_auth:
+    driver: local
+    driver_opts:
+      type: tmpfs
+      device: tmpfs
+      o: "size=1m,mode=0700,uid=0,gid=0,noexec,nosuid,nodev"

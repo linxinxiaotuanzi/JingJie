@@ -10,18 +10,21 @@
 <p>
   <a href="https://openips.fondness.com.cn">🏠 Website</a> &nbsp;|&nbsp;
   <a href="https://openips.fondness.com.cn/docs">📖 Docs</a> &nbsp;|&nbsp;
+  <a href="https://openips.fondness.com.cn/whitepaper">📄 Whitepaper</a> &nbsp;|&nbsp;
   <a href="https://openips.fondness.com.cn/cloud">☁️ JingJie Cloud</a> &nbsp;|&nbsp;
-  <a href="#-whats-new-in-v144">✨ v1.4.4</a> &nbsp;|&nbsp;
+  <a href="#-whats-new-in-v150">✨ v1.5.0</a> &nbsp;|&nbsp;
   <a href="#-5-minute-quick-start">🚀 Quick Start</a> &nbsp;|&nbsp;
   <a href="#-editions--free-30-day-enterprise-trial">📦 Editions</a> &nbsp;|&nbsp;
   <a href="./README_ZH.md">🇨🇳 中文版</a>
 </p>
 
 <p>
-  <img src="https://img.shields.io/badge/Version-v1.4.4-059669?style=flat-square" alt="Version" />
+  <img src="https://img.shields.io/badge/Version-v1.5.0-059669?style=flat-square" alt="Version" />
   <img src="https://img.shields.io/badge/Platform-Linux%20amd64%20%7C%20arm64-007ec6?style=flat-square" alt="Platform" />
+  <img src="https://img.shields.io/badge/Engine%20Image-78%20MB%20scratch-10b981?style=flat-square" alt="Engine Image" />
   <img src="https://img.shields.io/badge/Memory-%3C%201%20GB%20RAM-2ea44f?style=flat-square" alt="Memory" />
   <img src="https://img.shields.io/badge/Rules-95%2C740%2B%203D%20Catalog-6f42c1?style=flat-square" alt="Rules" />
+  <img src="https://img.shields.io/badge/Fingerprints-24%2C953%20Asset%20FP-4f46e5?style=flat-square" alt="Asset Fingerprints" />
   <img src="https://img.shields.io/badge/DPI-4%2C489%20Apps%20%2F%2036%20Cats-0891b2?style=flat-square" alt="DPI" />
   <img src="https://img.shields.io/badge/Threat%20Intel-436K%2B%20O(1)%20IOC-d73a49?style=flat-square" alt="Threat Intel" />
   <img src="https://img.shields.io/badge/Deploy-Online%20%2F%20Air--Gapped-0366d6?style=flat-square" alt="Deploy" />
@@ -44,16 +47,22 @@ Supporting both `x86_64 (amd64)` and `ARM64 (aarch64)` Linux servers, VMs, and i
 
 ---
 
-## ✨ What's New in v1.4.4
+## ✨ What's New in v1.5.0
 
-- **Hardened Semantic Dual-Kernel Architecture (Core Compiled + Dynamic Commercial Hot-Delivery)**:
-  - Sealed all pure-algorithm detection kernels (4-language AST parsers, multi-layer decoders, 10 joint scoring state machines, 22 non-HTTP protocol analyzers, and 45 community baseline rules) inside the obfuscated runtime while physically decoupling commercial Pro/Enterprise semantic rules (`247` full 3-tier rules) for encrypted cloud sync and air-gapped per-device `.pkg` delivery with row-bound authenticated storage protection.
-- **Full-Stack Red-Team, Anti-Tamper & OWASP Top 10 Security Hardening**:
-  - Strengthened host hardware-binding verification against directory-level `sysfs` & stacked-mount spoofing, hardened runtime anti-tamper & allowlist tier cleanup, locked down `jingjie-docker-proxy` container creation boundaries, and eliminated raw internal error leaks across 29 API paths.
-  - Hardened `HOME_NET`/`EXTERNAL_NET` strict syntax validation against config injection, added per-user ticket quotas & rate limits, closed `<style>` raw-text mXSS edge cases in compliance print preview, embedded offline HTML report CSP protection, aligned trusted-proxy HTTPS CORS & WebSocket Origin checks, and synchronized SSRF validation on crowd-intel settings.
-- **40+ QA & Usability Fixes Across Console and Engines**:
-  - Improved alert drawer, DPI/IOC linkage, rule management, RBAC dual-mode consistency, and non-interactive container upgrade reliability (`openips_rules_mem` smooth migration without touching persistent `openips_data`).
-- **Includes All v1.4.3 / v1.4.2 / v1.4.1 / v1.4.0 Capabilities**: Detection engine closed-loop `rules_loaded` self-healing, unlimited asset inventory across all 3 editions, global suppression deduplication & batch restore, 4-language AST semantic engine, UEBA host baselines, 5-layer anti-FP C2 Beaconing engine, and DPI 36 categories / 4,489 protocols.
+- **24,953-Entry Application Fingerprint Library & 9-in-1 Offline Upgrade Package (`.pkg`)**:
+  - Dedicated **Application Fingerprint** center with **24,953 verified protocol/content fingerprints** across 8 real evidence dimensions (HTTP headers/cookies, anti-404 paths, HTML title/meta/body, TLS certificates, SSH banners, SNMP, L7 protocols, and DPI linkage—no low-confidence port guessing).
+  - Supports **passive + active extraction**, automatic **3D asset tagging & software version extraction**, **custom AND / OR / NOT multi-condition rules**, scheduled scanning, and cloud hot-updates / **9-in-1 offline `.pkg` delivery**.
+- **Version-Aware Targeted Denoising & Expanded Asset-Context Mutual Exclusion**:
+  - Classifies rules into **Generic Rules vs. Targeted Rules** and combines extracted asset versions with parsed affected-version ranges for opt-in **Targeted Denoising** on mainstream components and core CVEs.
+  - Expands asset-context mutual-exclusion denoising to non-Web hardware (VPN/network/security appliances, NVR/cameras, ICS/PLC, middleware, virtualization, mail, AI inference platforms) and **18+ database subtypes**, with dedicated anti-under-reporting guardrails for reverse proxies and Docker/Kubernetes container hosts.
+- **Full-Traffic Forensics & Physically Isolated Alert PCAP Archiving**:
+  - Upgraded to **dual-directory PCAP retention**: Full-Traffic Ring Buffer (`/data/logs/pcaps`, default **10 GB / 1 day**, ring overwrite) + physically isolated **Alert Forensics Archive** (`/data/logs/alert-pcaps`, default **10 GB / 30 days**, never overwritten by traffic spikes).
+  - Adds an **interactive drag-brush traffic waveform**, 3-mode queries (**All Traffic / Single IP·CIDR / Pairwise A ↔ B**), arbitrary time-range streaming PCAP export (up to 1 GB / 2M packets in O(1) memory), inline bidirectional Request/Response & Hex preview, batch ZIP export of up to 20 alerts, and zero-refetch context retention across Alerts and Full-Traffic Forensics.
+- **Ultra-Slim 78 MB `FROM scratch` Detection Engine Image (88% Smaller)**:
+  - Rebuilt the data-plane engine container with a strict whitelist ELF rootfs on `FROM scratch`—slashing image size from **659 MB → 78 MB** with zero interactive shells, package managers, or download tools inside the container.
+- **Built-in Technical Whitepaper (v1.5.0) & Full-Stack Red-Team / OWASP Top 10 Hardening**:
+  - Built-in interactive **Technical Whitepaper v1.5.0** in the console (**About System**) with one-click A4 PDF export (auto OEM white-labeling) and online portal reading ([Whitepaper](https://openips.fondness.com.cn/whitepaper)).
+  - Completed comprehensive red-team, anti-tampering, and OWASP Top 10 hardening across the control plane, engine agent, cloud sync, and deployment scripts; expands the semantic dual-kernel to **296 full commercial semantic rules** alongside the free **MITRE ATT&CK 3-Matrix Knowledge Base** (`202` techniques / `96` malware·tools / `46` APTs / `38` SOPs), free **offline GeoIP**, and **Open API Gateway**.
 
 ---
 
@@ -70,13 +79,13 @@ flowchart LR
 
 - **Zero-ELK Ultra-Light Footprint**: Runs smoothly under `< 1 GB` RAM with `< 10s` rule hot-reloads—no JVM tuning, no Elasticsearch cluster maintenance.
 - **Zero-Downtime Deployment Flexibility**: Smoothly switch between **Out-of-Band IDS** (zero business impact), **Dual-NIC Inline Transparent Bridge IPS** (first-packet hardware-style `DROP`), and **Single-NIC NFQUEUE** (`--queue-bypass`). Every configuration change is syntax-validated before reload with automatic rollback on error.
-- **Hardened Container Security**: Non-privileged runtime, non-root read-only control plane (`10001:10001`), `cap_drop: ALL`, and `tmpfs` memory-only commercial rule loading (zero plaintext commercial rules written to disk).
+- **Hardened Container Security**: Non-privileged runtime, non-root read-only control plane (`10001:10001`), `cap_drop: ALL`, and protected commercial rule sets validated with official digital signature verification and authorized device-binding checks before engine hot-reload.
 
 ---
 
 ## 🖼️ Features & Live Console Preview
 
-All 15 screenshots below are captured directly from a live production **JingJie Perimeter IDS/IPS** console (`1440×900`), organized from **SOC Situational Awareness** through the **7 Core Threat & Forensics Engines**, **Advanced Defense Layers**, and **Compliance & Reporting**.
+All 19 screenshots below are captured directly from a live production **JingJie Perimeter IDS/IPS** console (`1440×900`), organized from **SOC Situational Awareness** through **Full-Traffic Forensics & Core Detection Engines**, **Advanced Defense Layers**, **Asset Fingerprinting & Open Ecosystem**, and **Compliance & Reporting**.
 
 ### 1. SOC Command Center Big Screen
 A dark-mode cyber command dashboard engineered for SOC war rooms, exercise monitoring, and executive briefings. Powered by real-time WebSocket streaming, it unifies **external/internal attack-path topology arcs, overall security posture score, attack vector distribution, top targeted departments, Counter-AI defense stats**, and a **live threat ticker wall**.
@@ -103,19 +112,19 @@ Built to end traditional IDS alert fatigue and tell defenders not only *what att
 ---
 
 ### 4. Attack Chain Investigation · Left-to-Right Kill Chain Timeline
-Automatically correlates fragmented alerts by attacker source into a visual left-to-right **MITRE ATT&CK Kill Chain timeline**, enriched with offline GeoIP attribution, composite risk scoring, and semantic-bypass indicators. Drill down into any node's raw payload, slice its PCAP, or ban the source across your perimeter in one click.
+Automatically correlates fragmented alerts by attacker source into a visual left-to-right **MITRE ATT&CK 3-Matrix Kill Chain timeline (Enterprise / ICS / Mobile · 202 techniques · 96 malware/tools · 46 APT groups · 38 response SOPs, free cloud hot-updates across all editions)**, enriched with **free offline GeoIP attribution across all editions**, composite risk scoring, and semantic-bypass indicators. Drill down into any node's raw payload, slice its PCAP, or ban the source across your perimeter in one click.
 
 ![Attack Chain Investigation Kill Chain](./images/04-incidents-killchain.png)
 
 ---
 
-### 5. Precision Traffic Forensics · Mini-Arkime O(1) Byte-Offset PCAP Slicing
-Eliminates slow full-disk PCAP scans with a pure-Go zero-latency ring-buffer capture engine and SQLite byte-offset indexing:
-- Search hundreds of thousands of packets and tens of thousands of bidirectional flows in milliseconds by **Source/Dest IP, Port, Protocol, Rule SID, or Time Range**.
-- Export three precision PCAP tiers via **`O(1)` `ReadAt` offset slicing**: *Full Bidirectional Session*, *Request + Response Pair*, or *Matched Payload Frame Only*.
-- Also includes **Drag-and-Drop Offline PCAP / PCAPNG Analysis** to generate instant security audit reports without a live mirror port.
+### 5. Full-Traffic Forensics · Interactive Waveform, A ↔ B Slicing & Isolated Alert PCAP Archive
+Eliminates slow full-disk PCAP scans with a pure-Go zero-latency ring-buffer capture engine, SQLite byte-offset indexing, and dual-directory retention:
+- **Dual-Directory Retention**: Full-Traffic Ring Buffer (`/data/logs/pcaps`, default **10 GB / 1 day**) plus physically isolated **Alert Forensics Archive** (`/data/logs/alert-pcaps`, default **10 GB / 30 days**) so high-volume traffic never overwrites historical alert evidence.
+- **Interactive Waveform & Arbitrary Slicing**: Drag-brush any time window on the live waveform, filter by **All Traffic / Single IP or CIDR / Pairwise A ↔ B**, multi-port, protocol, or Rule SID, preview bidirectional Request/Response & Hex inline, and stream-export up to **1 GB / 2M packets** via **`O(1)` `ReadAt` offset slicing**.
+- Also supports **3-tier alert PCAP export** (*Full Session / Request+Response / Matched Payload*), **batch ZIP export of up to 20 alerts**, and **Drag-and-Drop Offline PCAP / PCAPNG Analysis**.
 
-![Precision Traffic Forensics & O(1) PCAP Slicing](./images/11-traffic-forensics.png)
+![Full-Traffic Forensics & O(1) PCAP Slicing](./images/11-traffic-forensics.png)
 
 ---
 
@@ -155,7 +164,7 @@ Captures rich structured metadata across **18 active protocol categories** to ex
 ### 10. Rule Catalog & Whitelisting · 95,730+ 3D-Classified Rules & Policy Zones
 - Curated catalog of **95,730+ rules** (**7,801 Critical CVEs**, **11,978 APT**, **486 ICS/SCADA**, and **43,847 Commercial rules**) organized across 3D Asset / Threat / Vulnerability taxonomies.
 - One-click protection presets (**Balanced Recommended ~37K rules / Full Strict / High-Risk Active Drop**), **Policy Zones** (differentiated rules for DMZ, Dev, Bastion), URI-level whitelisting, and vulnerability-scanner maintenance windows.
-- Commercial rules are stored encrypted and loaded exclusively in an ephemeral `tmpfs` memory volume.
+- Protected commercial rule sets support cloud commercial rule sync and commercial offline rule packages (`.pkg`), verified via official digital signature verification and authorized device-binding validation before engine hot-reload.
 
 ![Rule Catalog & Whitelisting](./images/13-rules-catalog.png)
 
@@ -173,7 +182,7 @@ Captures rich structured metadata across **18 active protocol categories** to ex
 Eliminates encrypted blind spots while safeguarding private keys at rest with **high-strength encrypted storage**:
 - **Inbound HTTPS Offload Gateway (`:9445`)**: Protects your own Web/API endpoints with zero client certificate installation.
 - **Outbound Enterprise Root CA Proxy (`:9446`)**: Inspects outbound encrypted enterprise traffic.
-- Decrypted requests and responses feed directly into **239 anti-evasion semantic rules** and the **DLP engine**, supporting out-of-band alerting or **real-time HTTP 403 blocking**, built-in CC rate limiting, credential masking, and one-click self-testing.
+- Decrypted requests and responses feed directly into **296 anti-evasion semantic rules** and the **DLP engine**, supporting out-of-band alerting or **real-time HTTP 403 blocking**, built-in CC rate limiting, credential masking, and one-click self-testing.
 
 ![Dual-Mode HTTPS Decryption Audit Center](./images/09-https-decrypt.png)
 
@@ -213,6 +222,28 @@ Generate executive-ready organization-wide or **per-department security reports*
 
 ---
 
+### 17. Application Fingerprint Library · 24,953 Fingerprints & Version-Aware Denoising
+- Combines **24,953 verified protocol/content fingerprints** across 8 evidence dimensions (HTTP headers, anti-404 paths, HTML title/body, TLS certs, SSH banners, SNMP, L7 protocols, and DPI linkage) with **passive + active extraction** and **custom AND/OR/NOT multi-condition rules**.
+- Automatically tags assets across 370+ L3 products and extracts software versions to power **Asset-Context Mutual-Exclusion Denoising** and **Version-Aware Targeted Denoising**.
+
+![Application Fingerprint Library](./images/24-asset-fingerprints.png)
+
+---
+
+### 18. Open API Gateway · Scoped Integration for SOC / SOAR / CMDB
+- Standardized REST Open API across all editions (**Community read-only**, **Pro read/write automation**, **Enterprise unlimited quota & IP allowlisting**) with token lifecycle governance linked to creator account status.
+
+![Open API Gateway](./images/25-openapi-gateway.png)
+
+---
+
+### 19. MITRE ATT&CK Full 3-Matrix Knowledge Base (Free Across All Editions)
+- Built-in **Enterprise / ICS / Mobile** matrices with **202 techniques, 96 malware/tools, 46 APT groups, and 38 incident response SOPs**, updated free via cloud hot-sync or 9-in-1 offline `.pkg`.
+
+![MITRE ATT&CK 3-Matrix Knowledge Base](./images/26-mitre-kb.png)
+
+---
+
 ## 🚀 5-Minute Quick Start
 
 ### 1. System & Hardware Requirements
@@ -238,8 +269,8 @@ Clone this repository (or download `main.sh` and `docker-compose.yml`), then dow
 .
 ├── main.sh                                # Fully automated one-click installer
 ├── docker-compose.yml                     # Production dual-container Compose file
-├── jingjie-offline-v1.4.4-amd64.tar.gz    # For x86_64 / amd64 Linux hosts
-├── jingjie-offline-v1.4.4-arm64.tar.gz    # For ARM64 / aarch64 Linux hosts
+├── jingjie-offline-v1.5.0-amd64.tar.gz    # For x86_64 / amd64 Linux hosts
+├── jingjie-offline-v1.5.0-arm64.tar.gz    # For ARM64 / aarch64 Linux hosts
 └── docker-offline/                        # (Optional) Offline Docker RPM/DEB packages for air-gapped hosts
 ```
 
@@ -255,7 +286,7 @@ sudo ./main.sh
 To deploy a specific offline package archive explicitly:
 
 ```bash
-sudo ./main.sh jingjie-offline-v1.4.4-amd64.tar.gz
+sudo ./main.sh jingjie-offline-v1.5.0-amd64.tar.gz
 ```
 
 `main.sh` automatically executes 6 stages:
@@ -281,8 +312,8 @@ If the target server has no internet access and does not have Docker installed y
 
 ```bash
 # Unpack archive & verify SHA-256 checksums
-tar -xzf jingjie-offline-v1.4.4-amd64.tar.gz
-cd jingjie-offline-v1.4.4-amd64
+tar -xzf jingjie-offline-v1.5.0-amd64.tar.gz
+cd jingjie-offline-v1.5.0-amd64
 sha256sum -c SHA256SUMS
 
 # Either run the bundled installer or load + compose directly
@@ -325,11 +356,11 @@ All editions run on the exact same hardened offline container images with **unli
 
 | Edition | Best For | Included Capabilities |
 | :--- | :--- | :--- |
-| **Community (Free Forever)** | Security researchers, labs, small perimeter monitoring | Out-of-band IDS, real-time alerts & hit-sample trajectories, **unlimited asset inventory & department CSV import**, **AI single-alert triage (BYO API Key / Ollama)**, **manual source IP block/unblock**, **traffic file restoration**, **basic DPI**, **SOC Command Big Screen (official branding)**, single-alert PCAP slicing, offline PCAP drag-and-drop analysis, 51K+ open rules, 45 basic semantic rules, 50 custom IOCs & free offline community `.pkg` |
-| **Pro Edition** | Enterprise active defense & forensics productivity | Unlocks daily per-device encrypted sync for **95K+ Pro commercial rules**, **436K+ commercial threat intel (unlimited IOCs)** & Crowd Defense, **158 4-language AST semantic rules**, **Inline Dual-NIC IPS + threshold auto-block + SOAR**, **Dual-Mode HTTPS Decryption**, **Attack Chain & compromise classification**, **Precision PCAP search & batch slicing**, **scheduled department reports**, unlimited assets / 5 users / 180-day retention; self-service purchase on [JingJie Cloud](https://openips.fondness.com.cn/cloud) (**¥1,500/quarter · ¥4,999/year**) with **24×7 automatic `.lic` issuance** |
-| **Enterprise Compliance / Appliance** | Government, healthcare, universities, air-gapped networks & OEM | Everything in Pro + **full enterprise/exercise rules & air-gapped per-device encrypted `.pkg` upgrades**, **MLPS 2.0 Compliance Center + strict 3-Role RBAC + SIEM/Syslog**, **10 Pure-Go NDR behavioral engines + UEBA self-learning baselines**, **AI Automated Pentest Detection + `:9088` Counter-AI Deception Maze**, **4,489 DPI apps (36 categories) + 239 semantic rules + 48 DLP rules**, **Multi-Sensor Fleet Management**, **OEM deep white-labeling**, unlimited assets/users & 365-day retention |
+| **Community (Free Forever)** | Security researchers, labs, small perimeter monitoring | Out-of-band IDS, real-time alerts & hit-sample trajectories, **unlimited asset inventory & department CSV import**, **MITRE ATT&CK 3-matrix knowledge base (free cloud hot-updates)**, **free offline GeoIP attribution**, **Open API (read-only)**, **AI single-alert triage (BYO API Key / Ollama)**, **manual source IP block/unblock**, **traffic file restoration**, **basic DPI**, **SOC Command Big Screen (official branding)**, single-alert PCAP slicing, offline PCAP drag-and-drop analysis, 51K+ open rules, 45 basic semantic rules, 50 custom IOCs & free offline community `.pkg` |
+| **Pro Edition** | Enterprise active defense & forensics productivity | Unlocks daily cloud commercial rule sync for **95K+ protected Pro commercial rules**, **436K+ commercial threat intel (unlimited IOCs)** & Crowd Defense, **Pro 4-language AST commercial semantic rules (cloud/offline sync)**, **Open API (read/write)**, **Inline Dual-NIC IPS + threshold auto-block + SOAR**, **Dual-Mode HTTPS Decryption**, **Attack Chain & compromise classification**, **Precision PCAP search & batch slicing**, **scheduled department reports**, unlimited assets / 5 users / 180-day retention; self-service purchase on [JingJie Cloud](https://openips.fondness.com.cn/cloud) (**¥1,500/quarter · ¥4,999/year**) with **24×7 automatic `.lic` issuance** |
+| **Enterprise Compliance / Appliance** | Government, healthcare, universities, air-gapped networks & OEM | Everything in Pro + **full enterprise/exercise rules & air-gapped 9-in-1 commercial offline rule packages (`.pkg`, with official digital signature verification & authorized device-binding validation)**, **Open API (unlimited quota & IP allowlisting)**, **MLPS 2.0 Compliance Center + strict 3-Role RBAC + SIEM/Syslog**, **10 Pure-Go NDR behavioral engines + UEBA self-learning baselines**, **AI Automated Pentest Detection + `:9088` Counter-AI Deception Maze**, **4,489 DPI apps (36 categories) + 24,953 asset fingerprints + 296 full semantic rules + 48 DLP rules**, **Multi-Sensor Fleet Management**, **OEM deep white-labeling**, unlimited assets/users & 365-day retention |
 
-> **Free 30-Day Enterprise Trial & One-Click Pull**: Export your host's encrypted `.req` hardware file from **License & Updates**, submit it on [JingJie Cloud](https://openips.fondness.com.cn/cloud) to claim a **free 30-day Enterprise Trial** (evaluates Inline IPS, UEBA, 10 NDR engines, Counter-AI, Compliance, 3-Role RBAC & Fleet Management on the Community rule/50-IOC track; excludes commercial offline `.pkg` and OEM) or purchase **Pro Edition**, then click **Pull Issued License** to activate automatically (see [Help Docs](https://openips.fondness.com.cn/docs)).
+> **Free 30-Day Enterprise Trial & One-Click Pull**: Export your host's `.req` license request file from **License & Updates**, submit it on [JingJie Cloud](https://openips.fondness.com.cn/cloud) to claim a **free 30-day Enterprise Trial** (evaluates Inline IPS, UEBA, 10 NDR engines, Counter-AI, Compliance, 3-Role RBAC & Fleet Management on Community/Trial edition rules & 50-IOC quota; excludes commercial offline rule packages and OEM) or purchase **Pro Edition**, then click **Pull Issued License** to activate automatically (see [Help Docs](https://openips.fondness.com.cn/docs)).
 
 ---
 
@@ -369,14 +400,14 @@ OPENIPS_PORT=9081 OPENIPS_HTTPS_PORT=9444 sudo -E ./main.sh
 
 ### 1. Volumes
 - `openips_data`: Persistent data volume storing configs, SQLite hot/cold DBs, logs, and active licenses (**preserved across restarts and upgrades**).
-- `openips_rules_mem`: `128 MB` ephemeral `tmpfs` memory volume for read-only isolated runtime rules (zero disk persistence).
+- `openips_rules_mem`: Isolated runtime working volume for protected rule sets shared read-only between containers and engine hot-reloads.
 
 ### 2. Seamless Version Upgrade (Online & Offline)
 - **Online One-Click Upgrade (Recommended)**: Click **Check & Update** in the console (**About System**), or run on the host:
 ```bash
 sudo ./main.sh upgrade
 ```
-- **Offline Archive Upgrade**: Drop the newer `jingjie-offline-v1.4.4-<arch>.tar.gz` into the directory and re-run:
+- **Offline Archive Upgrade**: Drop the newer `jingjie-offline-v1.5.0-<arch>.tar.gz` into the directory and re-run:
 ```bash
 sudo ./main.sh
 ```

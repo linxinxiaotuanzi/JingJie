@@ -5,13 +5,22 @@
 
 # Runtime generated & sensitive files
 .env
+.env.*
 .docker-compose.host-mounts.yml
 .unpack.*
 docker-offline/
 *.key
+*.seed
 *.pem
+*.p12
+*.pfx
+*.jks
+*.crt
 *.lic
 *.req
+*.db
+*.db-wal
+*.db-shm
 
 # OS junk
 .DS_Store
