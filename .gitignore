@@ -8,6 +8,7 @@
 .env.*
 .docker-compose.host-mounts.yml
 .unpack.*
+.stage-*
 docker-offline/
 *.key
 *.seed
