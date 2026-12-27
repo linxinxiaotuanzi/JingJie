@@ -140,8 +140,8 @@ detect_project_name() {
 
 build_compose_args() {
   detect_project_name
-  if [[ -L "${DIR}/docker-compose.yml" ]]; then
-    red "✗ 安全拦截：检测到 ${DIR}/docker-compose.yml 为符号链接，拒绝加载！"
+  if [[ -L "${DIR}/docker-compose.yml" || ! -f "${DIR}/docker-compose.yml" ]]; then
+    red "✗ 安全拦截：检测到 ${DIR}/docker-compose.yml 不存在、为符号链接或非普通文件，拒绝加载！"
     exit 1
   fi
   if [[ -L "${DIR}/.env" || ( -e "${DIR}/.env" && ! -f "${DIR}/.env" ) ]]; then
@@ -1902,6 +1902,13 @@ PYEOF
       fi
     else
       # 无 python3 时的纯 Shell Fail-Closed 隔离副本预检与解压（消除共享目录 TOCTOU，兼容 GNU tar 与 BSD tar）
+      local max_stream_bytes=6509559808
+      local raw_archive_sz
+      raw_archive_sz="$(wc -c < "${TARGET_TAR}" | tr -d '[:space:]')"
+      if [[ ! "${raw_archive_sz}" =~ ^[0-9]+$ ]] || (( 10#${raw_archive_sz} > max_stream_bytes )); then
+        red "✗ 安全拦截：离线交付包体积异常或超出 6 GiB 安全上限，拒绝复制与解压！"
+        exit 1
+      fi
       local staged_tar="${UNPACK_ROOT}/.archive.tar.gz"
       cp -P -- "${TARGET_TAR}" "${staged_tar}"
       if [[ -L "${staged_tar}" || ! -f "${staged_tar}" ]]; then
@@ -1909,7 +1916,6 @@ PYEOF
         exit 1
       fi
       chmod 600 "${staged_tar}"
-      local max_stream_bytes=6509559808
       local tar_list tar_paths tar_line entry_type entry_path
       tar_list="$(stream_gunzip_bounded "${staged_tar}" "${max_stream_bytes}" | LC_ALL=C tar --numeric-owner -tvf - 2>/dev/null)" || {
         red "✗ 拒绝解压：离线包无法读取、已损坏或解压流超出安全上限"
