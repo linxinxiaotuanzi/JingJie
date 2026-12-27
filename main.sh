@@ -27,13 +27,13 @@ fi
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "${DIR}"
 
-HTTP_PORT="${OPENIPS_PORT:-9080}"
-HTTPS_PORT="${OPENIPS_HTTPS_PORT:-9443}"
-DECOY_PORT="${OPENIPS_DECOY_PORT:-9088}"
-TLS_IN_PORT="${OPENIPS_TLS_INBOUND_PORT:-9445}"
-TLS_OUT_PORT="${OPENIPS_TLS_OUTBOUND_PORT:-9446}"
-CLOUD_URL="${OPENIPS_CLOUD_URL:-https://openips.fondness.com.cn}"
-BIND_ADDR="${OPENIPS_BIND_ADDR:-}"
+HTTP_PORT="${JINGJIE_PORT:-${OPENIPS_PORT:-9080}}"
+HTTPS_PORT="${JINGJIE_HTTPS_PORT:-${OPENIPS_HTTPS_PORT:-9443}}"
+DECOY_PORT="${JINGJIE_DECOY_PORT:-${OPENIPS_DECOY_PORT:-9088}}"
+TLS_IN_PORT="${JINGJIE_TLS_INBOUND_PORT:-${OPENIPS_TLS_INBOUND_PORT:-9445}}"
+TLS_OUT_PORT="${JINGJIE_TLS_OUTBOUND_PORT:-${OPENIPS_TLS_OUTBOUND_PORT:-9446}}"
+CLOUD_URL="${JINGJIE_CLOUD_URL:-${OPENIPS_CLOUD_URL:-https://openips.fondness.com.cn}}"
+BIND_ADDR="${JINGJIE_BIND_ADDR:-${OPENIPS_BIND_ADDR:-}}"
 TCR_NS="ccr.ccs.tencentyun.com/jingjie"
 
 validate_port() {
@@ -43,22 +43,22 @@ validate_port() {
     exit 1
   fi
 }
-validate_port "OPENIPS_PORT" "${HTTP_PORT}"
-validate_port "OPENIPS_HTTPS_PORT" "${HTTPS_PORT}"
-validate_port "OPENIPS_DECOY_PORT" "${DECOY_PORT}"
-validate_port "OPENIPS_TLS_INBOUND_PORT" "${TLS_IN_PORT}"
-validate_port "OPENIPS_TLS_OUTBOUND_PORT" "${TLS_OUT_PORT}"
+validate_port "JINGJIE_PORT" "${HTTP_PORT}"
+validate_port "JINGJIE_HTTPS_PORT" "${HTTPS_PORT}"
+validate_port "JINGJIE_DECOY_PORT" "${DECOY_PORT}"
+validate_port "JINGJIE_TLS_INBOUND_PORT" "${TLS_IN_PORT}"
+validate_port "JINGJIE_TLS_OUTBOUND_PORT" "${TLS_OUT_PORT}"
 if [[ -n "${BIND_ADDR}" && ! "${BIND_ADDR}" =~ ^[0-9A-Fa-f.:]{3,45}$ ]]; then
-  printf '\033[31m✗ 非法绑定地址 OPENIPS_BIND_ADDR=%s（仅允许 IPv4/IPv6 地址）\033[0m\n' "${BIND_ADDR}" >&2
+  printf '\033[31m✗ 非法绑定地址 JINGJIE_BIND_ADDR=%s（仅允许 IPv4/IPv6 地址）\033[0m\n' "${BIND_ADDR}" >&2
   exit 1
 fi
 if [[ ! "${CLOUD_URL}" =~ ^https?://[A-Za-z0-9][A-Za-z0-9._:-]+(/[A-Za-z0-9._/-]*)?$ ]] || [[ "${CLOUD_URL}" == *".."* ]]; then
-  printf '\033[31m✗ 非法云端地址 OPENIPS_CLOUD_URL=%s\033[0m\n' "${CLOUD_URL}" >&2
+  printf '\033[31m✗ 非法云端地址 JINGJIE_CLOUD_URL=%s\033[0m\n' "${CLOUD_URL}" >&2
   exit 1
 fi
 if [[ "${CLOUD_URL}" =~ ^http:// ]] && [[ ! "${CLOUD_URL}" =~ ^http://(127\.0\.0\.1|localhost)(:[0-9]{1,5})?(/.*)?$ ]]; then
-  if [[ "${OPENIPS_ALLOW_INSECURE_CLOUD_URL:-0}" != "1" ]]; then
-    printf '\033[31m✗ 安全拦截：OPENIPS_CLOUD_URL 禁止使用非加密明文 http://（防止中间人劫持）；请改用 https://，或内网离线环境显式设置 OPENIPS_ALLOW_INSECURE_CLOUD_URL=1\033[0m\n' >&2
+  if [[ "${JINGJIE_ALLOW_INSECURE_CLOUD_URL:-${OPENIPS_ALLOW_INSECURE_CLOUD_URL:-0}}" != "1" ]]; then
+    printf '\033[31m✗ 安全拦截：云端地址禁止使用非加密明文 http://（防止中间人劫持）；请改用 https://，或内网离线环境显式设置 JINGJIE_ALLOW_INSECURE_CLOUD_URL=1\033[0m\n' >&2
     exit 1
   fi
   printf '\033[33m⚠ 安全告警：已显式允许明文 HTTP 云端地址 (%s)，仅建议在隔离内网环境使用！\033[0m\n' "${CLOUD_URL}" >&2
@@ -120,7 +120,7 @@ trap '_cleanup_all_temps; exit 130' INT
 trap '_cleanup_all_temps; exit 143' TERM
 
 detect_project_name() {
-  PROJECT_NAME="${OPENIPS_PROJECT_NAME:-}"
+  PROJECT_NAME="${JINGJIE_PROJECT_NAME:-${OPENIPS_PROJECT_NAME:-}}"
   if [[ -z "${PROJECT_NAME}" ]]; then
     for cname in jingjie-server jingjie-engine openips-server openips-suricata; do
       local existing
@@ -133,7 +133,7 @@ detect_project_name() {
   fi
   [[ -z "${PROJECT_NAME}" ]] && PROJECT_NAME="jingjie"
   if [[ ! "${PROJECT_NAME}" =~ ^[a-z0-9][a-z0-9_-]{0,62}$ ]]; then
-    red "✗ 非法 Compose 项目名 OPENIPS_PROJECT_NAME=${PROJECT_NAME}"
+    red "✗ 非法 Compose 项目名：${PROJECT_NAME}（仅允许小写字母/数字开头，含字母、数字、下划线或短横线，最长 63 字符）"
     exit 1
   fi
 }
@@ -2063,19 +2063,30 @@ PYEOF
       else
         amber "⚠ 未检测到 SHA256SUMS.sig（已通过 JINGJIE_REQUIRE_PKG_SIG=0 显式启用历史无签旧包兼容模式，请确认交付包来源可信）"
       fi
-      local sums_count=0 sums_has_tgz=0 sums_has_tar=0 sum_line sum_fname
+      local sums_count=0 sums_has_tgz=0 sums_has_tar=0 sum_line sum_hash sum_fname i
+      local sums_names=() sums_hashes=()
       local sums_line_re='^[0-9a-fA-F]{64} [ *][A-Za-z0-9][A-Za-z0-9._-]*$'
       while IFS= read -r sum_line || [[ -n "${sum_line}" ]]; do
+        sum_line="${sum_line%$'\r'}"
         [[ -z "${sum_line}" ]] && continue
         if [[ ! "${sum_line}" =~ ${sums_line_re} ]]; then
           red "✗ 拒绝校验：SHA256SUMS 包含非法格式、绝对路径或路径穿越条目"
           exit 1
         fi
+        sum_hash="$(printf '%s' "${sum_line:0:64}" | tr 'A-F' 'a-f')"
         sum_fname="${sum_line:66}"
         if [[ "${sum_fname}" == *".."* ]]; then
           red "✗ 拒绝校验：SHA256SUMS 包含非法路径条目: ${sum_fname}"
           exit 1
         fi
+        for ((i = 0; i < ${#sums_names[@]}; i++)); do
+          if [[ "${sums_names[$i]}" == "${sum_fname}" ]]; then
+            red "✗ 拒绝校验：SHA256SUMS 包含重复文件条目: ${sum_fname}"
+            exit 1
+          fi
+        done
+        sums_names+=("${sum_fname}")
+        sums_hashes+=("${sum_hash}")
         if [[ -L "${UNPACK_DIR}/${sum_fname}" || ! -f "${UNPACK_DIR}/${sum_fname}" ]]; then
           red "✗ 拒绝校验：解压目标文件不存在、为符号链接或非普通文件: ${sum_fname}"
           exit 1
@@ -2120,6 +2131,12 @@ PYEOF
     if [[ -f "${UNPACK_DIR}/images.tar.gz" ]]; then
       LOAD_OUT="$(stream_gunzip_bounded "${UNPACK_DIR}/images.tar.gz" | docker load | tee /dev/stderr)"
     elif [[ -f "${UNPACK_DIR}/images.tar" ]]; then
+      local raw_tar_sz
+      raw_tar_sz="$(wc -c < "${UNPACK_DIR}/images.tar" | tr -d '[:space:]')"
+      if [[ ! "${raw_tar_sz}" =~ ^[0-9]+$ ]] || (( 10#${raw_tar_sz} > 6442450944 )); then
+        red "✗ 安全拦截：离线镜像归档 images.tar 超出 6 GiB 安全上限，已中止导入！"
+        exit 1
+      fi
       LOAD_OUT="$(docker load -i "${UNPACK_DIR}/images.tar" | tee /dev/stderr)"
     else
       red "✗ 解压目录中未找到 images.tar.gz 或 images.tar"
@@ -2163,11 +2180,11 @@ PYEOF
     fi
   fi
 
-  check_port_available "${HTTP_PORT}" "OPENIPS_PORT=9081"
-  check_port_available "${HTTPS_PORT}" "OPENIPS_HTTPS_PORT=9444"
-  check_port_available "${DECOY_PORT}" "OPENIPS_DECOY_PORT=9089"
-  check_port_available "${TLS_IN_PORT}" "OPENIPS_TLS_INBOUND_PORT=9455"
-  check_port_available "${TLS_OUT_PORT}" "OPENIPS_TLS_OUTBOUND_PORT=9456"
+  check_port_available "${HTTP_PORT}" "JINGJIE_PORT=9081"
+  check_port_available "${HTTPS_PORT}" "JINGJIE_HTTPS_PORT=9444"
+  check_port_available "${DECOY_PORT}" "JINGJIE_DECOY_PORT=9089"
+  check_port_available "${TLS_IN_PORT}" "JINGJIE_TLS_INBOUND_PORT=9455"
+  check_port_available "${TLS_OUT_PORT}" "JINGJIE_TLS_OUTBOUND_PORT=9456"
 
   write_env_file "${ENGINE_IMG}" "${SERVER_IMG}" "${PULL_POL}"
 

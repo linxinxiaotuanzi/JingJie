@@ -12,18 +12,19 @@
   <a href="https://openips.fondness.com.cn/docs">📖 Docs</a> &nbsp;|&nbsp;
   <a href="https://openips.fondness.com.cn/whitepaper">📄 Whitepaper</a> &nbsp;|&nbsp;
   <a href="https://openips.fondness.com.cn/cloud">☁️ JingJie Cloud</a> &nbsp;|&nbsp;
-  <a href="#-whats-new-in-v150">✨ v1.5.0</a> &nbsp;|&nbsp;
+  <a href="#-whats-new-in-v160">✨ v1.6.0</a> &nbsp;|&nbsp;
   <a href="#-5-minute-quick-start">🚀 Quick Start</a> &nbsp;|&nbsp;
   <a href="#-editions--free-30-day-enterprise-trial">📦 Editions</a> &nbsp;|&nbsp;
   <a href="./README_ZH.md">🇨🇳 中文版</a>
 </p>
 
 <p>
-  <img src="https://img.shields.io/badge/Version-v1.5.0-059669?style=flat-square" alt="Version" />
+  <img src="https://img.shields.io/badge/Version-v1.6.0-059669?style=flat-square" alt="Version" />
   <img src="https://img.shields.io/badge/Platform-Linux%20amd64%20%7C%20arm64-007ec6?style=flat-square" alt="Platform" />
   <img src="https://img.shields.io/badge/Engine%20Image-78%20MB%20scratch-10b981?style=flat-square" alt="Engine Image" />
   <img src="https://img.shields.io/badge/Memory-%3C%201%20GB%20RAM-2ea44f?style=flat-square" alt="Memory" />
-  <img src="https://img.shields.io/badge/Rules-95%2C740%2B%203D%20Catalog-6f42c1?style=flat-square" alt="Rules" />
+  <img src="https://img.shields.io/badge/Rules-96%2C831%20Total%20Rules-6f42c1?style=flat-square" alt="Rules" />
+  <img src="https://img.shields.io/badge/Taxonomy-20T%20%2F%2022V%20%2F%2016A%20CVSS-7c3aed?style=flat-square" alt="3D Taxonomy" />
   <img src="https://img.shields.io/badge/Fingerprints-24%2C953%20Asset%20FP-4f46e5?style=flat-square" alt="Asset Fingerprints" />
   <img src="https://img.shields.io/badge/DPI-4%2C489%20Apps%20%2F%2036%20Cats-0891b2?style=flat-square" alt="DPI" />
   <img src="https://img.shields.io/badge/Threat%20Intel-436K%2B%20O(1)%20IOC-d73a49?style=flat-square" alt="Threat Intel" />
@@ -47,22 +48,20 @@ Supporting both `x86_64 (amd64)` and `ARM64 (aarch64)` Linux servers, VMs, and i
 
 ---
 
-## ✨ What's New in v1.5.0
+## ✨ What's New in v1.6.0
 
-- **24,953-Entry Application Fingerprint Library & 9-in-1 Offline Upgrade Package (`.pkg`)**:
-  - Dedicated **Application Fingerprint** center with **24,953 verified protocol/content fingerprints** across 8 real evidence dimensions (HTTP headers/cookies, anti-404 paths, HTML title/meta/body, TLS certificates, SSH banners, SNMP, L7 protocols, and DPI linkage—no low-confidence port guessing).
-  - Supports **passive + active extraction**, automatic **3D asset tagging & software version extraction**, **custom AND / OR / NOT multi-condition rules**, scheduled scanning, and cloud hot-updates / **9-in-1 offline `.pkg` delivery**.
-- **Version-Aware Targeted Denoising & Expanded Asset-Context Mutual Exclusion**:
-  - Classifies rules into **Generic Rules vs. Targeted Rules** and combines extracted asset versions with parsed affected-version ranges for opt-in **Targeted Denoising** on mainstream components and core CVEs.
-  - Expands asset-context mutual-exclusion denoising to non-Web hardware (VPN/network/security appliances, NVR/cameras, ICS/PLC, middleware, virtualization, mail, AI inference platforms) and **18+ database subtypes**, with dedicated anti-under-reporting guardrails for reverse proxies and Docker/Kubernetes container hosts.
-- **Full-Traffic Forensics & Physically Isolated Alert PCAP Archiving**:
-  - Upgraded to **dual-directory PCAP retention**: Full-Traffic Ring Buffer (`/data/logs/pcaps`, default **10 GB / 1 day**, ring overwrite) + physically isolated **Alert Forensics Archive** (`/data/logs/alert-pcaps`, default **10 GB / 30 days**, never overwritten by traffic spikes).
-  - Adds an **interactive drag-brush traffic waveform**, 3-mode queries (**All Traffic / Single IP·CIDR / Pairwise A ↔ B**), arbitrary time-range streaming PCAP export (up to 1 GB / 2M packets in O(1) memory), inline bidirectional Request/Response & Hex preview, batch ZIP export of up to 20 alerts, and zero-refetch context retention across Alerts and Full-Traffic Forensics.
-- **Ultra-Slim 78 MB `FROM scratch` Detection Engine Image (88% Smaller)**:
-  - Rebuilt the data-plane engine container with a strict whitelist ELF rootfs on `FROM scratch`—slashing image size from **659 MB → 78 MB** with zero interactive shells, package managers, or download tools inside the container.
-- **Built-in Technical Whitepaper (v1.5.0) & Full-Stack Red-Team / OWASP Top 10 Hardening**:
-  - Built-in interactive **Technical Whitepaper v1.5.0** in the console (**About System**) with one-click A4 PDF export (auto OEM white-labeling) and online portal reading ([Whitepaper](https://openips.fondness.com.cn/whitepaper)).
-  - Completed comprehensive red-team, anti-tampering, and OWASP Top 10 hardening across the control plane, engine agent, cloud sync, and deployment scripts; expands the semantic dual-kernel to **296 full commercial semantic rules** alongside the free **MITRE ATT&CK 3-Matrix Knowledge Base** (`202` techniques / `96` malware·tools / `46` APTs / `38` SOPs), free **offline GeoIP**, and **Open API Gateway**.
+- **96,831-Rule Unified Catalog Overhaul: Full CVSS Quantitative Grading, 58-Class 3D Taxonomy & 4 Upstream Metadata Columns**:
+  - Unifies **`96,831` total rules** (**`95,746` signature rules** + **`149` semantic/AST rules** + **`936` behavioral & DPI rules**) with full CVSS quantitative scoring across 4 strict tiers (**Critical `1,678` / High `73,130` / Medium `6,706` / Low `14,232`**), cleanly separating background port scans (Low) from professional vulnerability scanners (Medium).
+  - Expands the 3D taxonomy into **58 granular L1 categories (`20` Threat / `22` Vulnerability / `16` Asset)**—separating Ransomware, Cryptominers, WebShells, Tunneling/Proxies, Remote Admin Tools (RMM), and Adware/PUP while keeping all 9 defensive asset roots intact for full compatibility with **24,953 asset fingerprints** and historical alerts.
+  - Persists **4 structured upstream metadata columns** (`flowbits_noalert`, creation year, update year, and upstream confidence) via boot-time structured backfill for accurate prerequisite-rule protection and legacy-rule aging.
+- **6 One-Click Intelligent Noise-Reduction Pools (with Deduplicated Net Counts & Hover Explanations)**:
+  - Upgraded one-click policy bar covering **Normal Behavior (`10,628`)**, **Adware / PUP (`2,158`)**, **All Low Severity (`13,856`, automatically protecting `376` Flowbit prerequisite rules with real-time net incremental counts)**, **Legacy Pre-2018 Malware (`13,914`, preserving active evergreen families, APTs, WebShells, generic exploits & ICS)**, **Pre-2015 Legacy Web/CMS (`4,411`, opt-in without altering original CVE severity, strictly protecting CISA KEV & modern stacks)**, and **ICS Protocols (`452`)**.
+  - Combining the 3 daily pools (Normal ∪ Low ∪ Legacy Malware) mutes **`26,249`** low-value noise rules while keeping **`69,497`** active high/medium-severity defense rules online (`65,086` when also muting Pre-2015 Legacy Web/CMS).
+- **Deep Stage-2 Semantic & NDR False-Positive Reduction, Compressed Full-Traffic Retention & DLP `.zip` Evidence Vault**:
+  - Hardened through multi-round full-protocol adversarial testing (achieving `0.00%` false-positive rate on standard benchmark corpora): separates normal heartbeats across **60+ enterprise infrastructure protocols** from C2 beaconing, suppresses false compromise alerts on HTTP 200 wrapped business/WAF denials, and expands passive version extraction across **60+ databases, middleware, and AI platforms**.
+  - Enables elephant-flow truncation & automatic compressed full-traffic retention by default (without affecting isolated alert-evidence PCAPs) and adds a **`.zip` DLP exfiltration evidence vault** with role-scoped verification download and anti-evasion parsing.
+- **SOC Analyst Workflow & Interactive Onboarding Upgrades**:
+  - Introduces a **first-login 4-chapter, 20-step spotlight onboarding tour** covering 14 core modules, **auto-advance next alert** with **one-click Undo toast** & keyboard triage shortcuts inside the Alert Drawer, **±15-minute cross-module drill-down context**, and **`1280px` laptop viewport optimization**, building on the `78 MB` `FROM scratch` engine image, built-in Technical Whitepaper, free MITRE ATT&CK 3-Matrix KB, offline GeoIP, and Open API Gateway.
 
 ---
 
@@ -161,9 +160,9 @@ Captures rich structured metadata across **18 active protocol categories** to ex
 
 ---
 
-### 10. Rule Catalog & Whitelisting · 95,730+ 3D-Classified Rules & Policy Zones
-- Curated catalog of **95,730+ rules** (**7,801 Critical CVEs**, **11,978 APT**, **486 ICS/SCADA**, and **43,847 Commercial rules**) organized across 3D Asset / Threat / Vulnerability taxonomies.
-- One-click protection presets (**Balanced Recommended ~37K rules / Full Strict / High-Risk Active Drop**), **Policy Zones** (differentiated rules for DMZ, Dev, Bastion), URI-level whitelisting, and vulnerability-scanner maintenance windows.
+### 10. Rule Catalog & Whitelisting · 96,831 Unified Rules, 58-Class 3D Taxonomy & 6 One-Click Noise-Reduction Pools
+- Unified catalog of **`96,831` rules** (**`95,746` signature rules**, **`149` semantic/AST rules**, and **`936` behavioral & DPI rules**) with full CVSS quantitative grading, 4 structured upstream metadata columns, and **20 Threat / 22 Vulnerability / 16 Asset** 3D classification.
+- One-click protection presets (**Balanced Recommended ~47K high-value rules / Full Strict / High-Risk Active Drop**), **6 One-Click Noise-Reduction Pools** (Normal Behavior `10,628`, Adware/PUP `2,158`, All Low Severity `13,856` protecting `376` Flowbit rules, Legacy Malware `13,914`, Pre-2015 Legacy Web/CMS `4,411`, and ICS `452`), **Policy Zones**, URI-level whitelisting, and scanner maintenance windows.
 - Protected commercial rule sets support cloud commercial rule sync and commercial offline rule packages (`.pkg`), verified via official digital signature verification and authorized device-binding validation before engine hot-reload.
 
 ![Rule Catalog & Whitelisting](./images/13-rules-catalog.png)
@@ -269,8 +268,8 @@ Clone this repository (or download `main.sh` and `docker-compose.yml`), then dow
 .
 ├── main.sh                                # Fully automated one-click installer
 ├── docker-compose.yml                     # Production dual-container Compose file
-├── jingjie-offline-v1.5.0-amd64.tar.gz    # For x86_64 / amd64 Linux hosts
-├── jingjie-offline-v1.5.0-arm64.tar.gz    # For ARM64 / aarch64 Linux hosts
+├── jingjie-offline-v1.6.0-amd64.tar.gz    # For x86_64 / amd64 Linux hosts
+├── jingjie-offline-v1.6.0-arm64.tar.gz    # For ARM64 / aarch64 Linux hosts
 └── docker-offline/                        # (Optional) Offline Docker RPM/DEB packages for air-gapped hosts
 ```
 
@@ -286,7 +285,7 @@ sudo ./main.sh
 To deploy a specific offline package archive explicitly:
 
 ```bash
-sudo ./main.sh jingjie-offline-v1.5.0-amd64.tar.gz
+sudo ./main.sh jingjie-offline-v1.6.0-amd64.tar.gz
 ```
 
 `main.sh` automatically executes 6 stages:
@@ -312,8 +311,8 @@ If the target server has no internet access and does not have Docker installed y
 
 ```bash
 # Unpack archive & verify SHA-256 checksums
-tar -xzf jingjie-offline-v1.5.0-amd64.tar.gz
-cd jingjie-offline-v1.5.0-amd64
+tar -xzf jingjie-offline-v1.6.0-amd64.tar.gz
+cd jingjie-offline-v1.6.0-amd64
 sha256sum -c SHA256SUMS
 
 # Either run the bundled installer or load + compose directly
@@ -407,7 +406,7 @@ OPENIPS_PORT=9081 OPENIPS_HTTPS_PORT=9444 sudo -E ./main.sh
 ```bash
 sudo ./main.sh upgrade
 ```
-- **Offline Archive Upgrade**: Drop the newer `jingjie-offline-v1.5.0-<arch>.tar.gz` into the directory and re-run:
+- **Offline Archive Upgrade**: Drop the newer `jingjie-offline-v1.6.0-<arch>.tar.gz` into the directory and re-run:
 ```bash
 sudo ./main.sh
 ```

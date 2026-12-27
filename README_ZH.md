@@ -12,18 +12,19 @@
   <a href="https://openips.fondness.com.cn/docs">📖 帮助文档</a> &nbsp;|&nbsp;
   <a href="https://openips.fondness.com.cn/whitepaper">📄 技术白皮书</a> &nbsp;|&nbsp;
   <a href="https://openips.fondness.com.cn/cloud">☁️ 靖界安全云</a> &nbsp;|&nbsp;
-  <a href="#-v150-核心更新亮点">✨ v1.5.0 更新</a> &nbsp;|&nbsp;
+  <a href="#-v160-核心更新亮点">✨ v1.6.0 更新</a> &nbsp;|&nbsp;
   <a href="#-5-分钟快速部署">🚀 快速部署</a> &nbsp;|&nbsp;
   <a href="#-三大版本梯队对比">📦 版本对比</a> &nbsp;|&nbsp;
   <a href="./README.md">🇺🇸 English</a>
 </p>
 
 <p>
-  <img src="https://img.shields.io/badge/Version-v1.5.0-059669?style=flat-square" alt="Version" />
+  <img src="https://img.shields.io/badge/Version-v1.6.0-059669?style=flat-square" alt="Version" />
   <img src="https://img.shields.io/badge/Platform-Linux%20amd64%20%7C%20arm64-007ec6?style=flat-square" alt="Platform" />
   <img src="https://img.shields.io/badge/Engine%20Image-78%20MB%20scratch-10b981?style=flat-square" alt="Engine Image" />
   <img src="https://img.shields.io/badge/Memory-%3C%201%20GB%20RAM-2ea44f?style=flat-square" alt="Memory" />
-  <img src="https://img.shields.io/badge/Rules-95%2C740%2B%203D%20Catalog-6f42c1?style=flat-square" alt="Rules" />
+  <img src="https://img.shields.io/badge/Rules-96%2C831%20Total%20Rules-6f42c1?style=flat-square" alt="Rules" />
+  <img src="https://img.shields.io/badge/Taxonomy-20T%20%2F%2022V%20%2F%2016A%20CVSS-7c3aed?style=flat-square" alt="3D Taxonomy" />
   <img src="https://img.shields.io/badge/Fingerprints-24%2C953%20Asset%20FP-4f46e5?style=flat-square" alt="Asset Fingerprints" />
   <img src="https://img.shields.io/badge/DPI-4%2C489%20Apps%20%2F%2036%20Cats-0891b2?style=flat-square" alt="DPI" />
   <img src="https://img.shields.io/badge/Threat%20Intel-436K%2B%20O(1)%20IOC-d73a49?style=flat-square" alt="Threat Intel" />
@@ -45,22 +46,23 @@
 
 ---
 
-## ✨ v1.5.0 核心更新亮点
+## ✨ v1.6.0 核心更新亮点
 
-- **24,953 条应用指纹识别库 & 九合一离线升级包（`.pkg`）**：
-  - 新增独立 **「应用指纹识别」** 管理中心，全量收录 **24,953 条**基于真实协议/内容实证的高精指纹（覆盖 HTTP 头/Cookie、防 404 路径、HTML 标题/正文、TLS 证书、SSH Banner、SNMP、L7 确认协议与 DPI 联动 8 大维度，全面剔除低置信纯端口猜想）；
-  - 支持**被动流量自动提取 + 主动定时探测**、**自定义 AND / OR / NOT 多条件组合指纹**、三维资产标签自动贴标与软件版本提取，同步纳入云端热更新与 **九合一离线升级包（`.pkg`）** 体系。
-- **版本感知「专项降噪」& 全栈资产上下文互斥降噪扩展**：
-  - 规则库新增 **「通用规则 / 专项规则」** 分类筛选，针对高频主流组件与核心 CVE（Tomcat / Nginx / Apache / OpenSSH / PHP / Jenkins / GitLab / 国产 OA 等）结合实测软件版本与规则受影响版本区间提供可开关的 **「专项降噪」**；
-  - 将资产上下文互斥降噪扩充至非 Web 专有设备（VPN/网络与安全设备、安防监控 NVR、工控 PLC、信创中间件、虚拟化、邮件与 AI 推理框架）及 **18+ 种数据库子类型**，并为反向代理网关与 Docker / Kubernetes 容器宿主机增设防漏报保护机制。
-- **全流量溯源升级 & 告警取证 PCAP 物理双目录隔离**：
-  - 全新升级 **「全流量溯源」** 与双目录留存策略：全流量环形目录（`/data/logs/pcaps`，默认 **10 GB / 1 天**，满额环形覆盖）与 **告警取证专属目录**（`/data/logs/alert-pcaps`，默认 **10 GB / 30 天**，独立留存永不被常规大流量冲掉）；
-  - 新增 **可拖拽刷选的交互式流量趋势波形图**、三模式检索（**全网全流量 / 单 IP 或网段 / 两机互访 A ↔ B**）、任意时间段与任意 IP/IP 对流式导出（单次最高 1 GB / 200 万包，O(1) 内存）、抽屉内双向 Request/Response 与 Hex 实时预览、告警中心 **最多 20 条批量打包 ZIP PCAP**，以及告警中心与全流量溯源跨页上下文保留。
-- **78 MB 极致精简 `FROM scratch` 检测引擎镜像（体积锐减 88%）**：
-  - 检测引擎镜像升级为 `FROM scratch` 严格白名单精简根文件系统，体积由 **659 MB 骤降至 78 MB**，容器内彻底剔除 Shell、包管理器与下载工具，离线交付更轻更快、攻击面大幅收窄。
-- **内置《产品技术白皮书 v1.5.0》& 红队 / OWASP Top 10 全栈安全加固**：
-  - 控制台 **「关于系统」** 内置交互式《产品技术白皮书 v1.5.0》阅读器并支持一键导出 A4 高清 PDF（自动适配 OEM 白标），官网同步开放在线阅读（[技术白皮书](https://openips.fondness.com.cn/whitepaper)）；
-  - 完成覆盖控制面、引擎代理、云端下发与部署脚本的红队反篡改与 OWASP Top 10 深度加固；商业语义规则库扩充至 **296 条**，完整继承全版本免费的 **MITRE ATT&CK 三大矩阵知识库**（`202` 技术 / `96` 恶意软件与工具 / `46` APT / `38` SOP）、**离线 GeoIP** 与 **Open API 开放网关**。
+![靖界 v1.6.0 重磅发布](./images/jingjie-v1.6-launch-poster-cn.jpg)
+
+- **全景规则库 `96,831` 条科学重构：全库 CVSS 量化定级 × 58 类精细三维分类 × 4 列上游结构化元数据**：
+  - 全景规则库涵盖 **`96,831` 条**（特征规则 **`95,746` 条** + 语义/AST **`149` 条** + 行为与 DPI **`936` 条**），全量完成 CVSS 量化定级与四级硬分档（危急 `1,678` / 高危 `73,130` / 中危 `6,706` / 低危 `14,232`），扫描探测精准区分为背景泛扫（低危）与专业渗透漏扫（中危）；
+  - 三维分类体系由粗放混装升级为 **58 个独立大类（`20` 威胁 / `22` 漏洞 / `16` 资产）**：独立拆出勒索软件、挖矿木马、WebShell 与后门管理、内网穿透与代理隧道、远程控制与运维工具及广告软件/PUP，完整保留全部 9 大防守资产根类并同步回刷存量历史告警，与 **24,953 条应用指纹** 平滑兼容；
+  - 新增入库 **4 列上游结构化元数据**（前置依赖标记 `flowbits_noalert`、规则创建年份、更新年份与上游置信度），开机自动完成结构化回填，大幅提升关联前置规则保护与历史老旧规则识别准确度。
+- **6 大一键智能降噪池（含去重净关实时统计与悬停白话安全依据）**：
+  - 规则管理页全面升级 **6 大一键智能降噪策略**：**关闭正常行为（`10,628` 条）**、**关闭广告软件/PUP（`2,158` 条）**、**关闭全部低危（`13,856` 条，自动保护 `376` 条 Flowbit 关联前置规则并实时展示去重净增数）**、**关闭陈旧历史木马（`13,914` 条，严格保留现役常青家族、APT、WebShell、通用攻击与工控规则）**、**关闭 2015 年前古董 Web/CMS（`4,411` 条，可选降噪、不改原定级、永久保护 CISA KEV 与现代组件）** 及 **关闭工控协议（`452` 条）**；
+  - 日常三池并集（正常 ∪ 低危 ∪ 陈旧木马）可一键静音 **`26,249` 条** 低价值噪音，稳稳保留 **`69,497` 条** 核心活跃高/中危实战规则（叠加古董 Web/CMS 保留 `65,086` 条）。
+- **二阶语义与 NDR 正常心跳/C2 精准分流 × 全流量压缩留存 × DLP `.zip` 证据库**：
+  - 历经多轮全协议红蓝对抗深度治理，在标准基准语料实测中保持极低误报（实测误报率 `0.00%`）与高召回表现：二阶 AST 语义引擎深度适配企业研发/办公复杂载荷与 HTTP 200 业务拒访页防误判；NDR 引擎理顺 **60+ 企业核心基础设施协议** 正常心跳与 C2 边界；被动资产指纹扩充 **60+ 国产数据库、中间件与 AI 平台** 精确版本提取；
+  - 全流量溯源默认启用大象流首包截断与自动压缩长留存（告警专属取证 PCAP 物理目录独立留存不受影响）；DPI-DLP 新增 **`.zip` 外泄文件证据库**（支持 GB/TB 容量控制与三权权限核实下载）与反绕过解析升级。
+- **一线 SOC 值守体验与新手引导全面升级**：
+  - 上线 **首次登录 4 章节 20 步聚光灯交互式新手引导**（覆盖全站 14 大核心模块，支持章节直跳与随时重开）；
+  - 告警详情抽屉新增 **「处置后自动下一条」**、**全键盘流式处置 + 一键撤销 Toast**、**±15 分钟跨模块上下文联动溯源** 及 **`1280px` 笔记本屏深度适配**（载荷可视区大幅提升），同步完整继承 `78 MB` 精简 `FROM scratch` 检测引擎镜像、内置技术白皮书、免费 MITRE ATT&CK 三大矩阵、离线 GeoIP 与 Open API 开放网关。
 
 ---
 
@@ -159,9 +161,9 @@ flowchart LR
 
 ---
 
-### 10. 警报规则与加白 · 9.5 万级三维规则库与 Policy Zones
-- 全量收录 **95,730 条**中文检测规则（涵盖 **7,801 高危 CVE / 11,978 APT / 486 工控 ICS / 43,847 商业专属规则**），按攻击大类、漏洞标签、威胁标签与资产类型立体归类；
-- 提供 **「均衡推荐（出厂默认 ~3.7 万高价值规则，极低内存）/ 全量严格 / 护网高危阻断」** 三档一键预设，并支持 **Policy Zones 分区域差异化策略**、接口级 URI 白名单与漏扫静默窗；
+### 10. 警报规则与加白 · 96,831 条全景规则库、58 类三维分类与 6 大一键智能降噪
+- 全景规则库共收录 **`96,831` 条**规则（特征规则 **`95,746` 条** + 语义/AST **`149` 条** + 行为与 DPI **`936` 条**），全量完成 CVSS 量化定级并按 **20 威胁 / 22 漏洞 / 16 资产** 立体归类，配合 4 列上游结构化元数据实现精准前置保护与历史规则识别；
+- 提供 **「均衡推荐（出厂默认 ~4.7 万高价值规则，极低内存）/ 全量严格 / 护网高危阻断」** 三档一键预设，顶部内置 **6 大一键智能降噪池**（正常行为 `10,628`、广告软件/PUP `2,158`、全部低危 `13,856` 自动保护 `376` Flowbit、陈旧历史木马 `13,914`、2015 年前古董 Web/CMS `4,411`、工控协议 `452`），并支持 **Policy Zones 分区域差异化策略**、接口级 URI 白名单与漏扫静默窗；
 - 受保护的商业规则集支持云端商业规则同步与商业离线规则包（`.pkg`）导入，经官方数字签名校验与授权设备绑定校验后自动完成引擎热重载。
 
 ![警报规则与加白](./images/13-rules-catalog.png)
@@ -267,8 +269,8 @@ flowchart LR
 .
 ├── main.sh                                # 全自动一键部署脚本
 ├── docker-compose.yml                     # 生产级双容器编排文件
-├── jingjie-offline-v1.5.0-amd64.tar.gz    # x86_64 服务器下载此包
-├── jingjie-offline-v1.5.0-arm64.tar.gz    # ARM64（鲲鹏/飞腾等）服务器下载此包
+├── jingjie-offline-v1.6.0-amd64.tar.gz    # x86_64 服务器下载此包
+├── jingjie-offline-v1.6.0-arm64.tar.gz    # ARM64（鲲鹏/飞腾等）服务器下载此包
 └── docker-offline/                        # （可选）纯断网主机未装 Docker 时放置离线 rpm/deb 包
 ```
 
@@ -286,7 +288,7 @@ sudo ./main.sh
 如需显式指定某一个离线归档包：
 
 ```bash
-sudo ./main.sh jingjie-offline-v1.5.0-amd64.tar.gz
+sudo ./main.sh jingjie-offline-v1.6.0-amd64.tar.gz
 ```
 
 `main.sh` 将全自动完成 6 个步骤：**① 识别架构并确保 Docker/Compose v2 就绪 → ② 防路径穿越/防符号链接安全解压 → ③ 校验 `SHA256SUMS` → ④ 导入离线镜像 → ⑤ 端口冲突预检与原子生成 `0600` `.env` → ⑥ 拉起双容器并等待 `healthy` 就绪**。
@@ -306,8 +308,8 @@ sudo ./main.sh jingjie-offline-v1.5.0-amd64.tar.gz
 
 ```bash
 # 解压离线交付包并校验完整性
-tar -xzf jingjie-offline-v1.5.0-amd64.tar.gz
-cd jingjie-offline-v1.5.0-amd64
+tar -xzf jingjie-offline-v1.6.0-amd64.tar.gz
+cd jingjie-offline-v1.6.0-amd64
 sha256sum -c SHA256SUMS
 
 # 二选一：运行包内一键脚本，或手工 load + compose 启动
@@ -401,7 +403,7 @@ OPENIPS_PORT=9081 OPENIPS_HTTPS_PORT=9444 sudo -E ./main.sh
 ```bash
 sudo ./main.sh upgrade
 ```
-- **纯离线包升级**：将新版本离线包（如 `jingjie-offline-v1.5.0-<架构>.tar.gz`）放入本目录，直接重新执行：
+- **纯离线包升级**：将新版本离线包（如 `jingjie-offline-v1.6.0-<架构>.tar.gz`）放入本目录，直接重新执行：
 ```bash
 sudo ./main.sh
 ```
