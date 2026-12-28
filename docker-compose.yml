@@ -7,7 +7,7 @@
 name: jingjie
 services:
   suricata:
-    image: ${ENGINE_IMAGE:-ccr.ccs.tencentyun.com/jingjie/jingjie-engine:v1.6.2}
+    image: ${ENGINE_IMAGE:-ccr.ccs.tencentyun.com/jingjie/jingjie-engine:v1.6.3}
     pull_policy: ${PULL_POLICY:-missing}
     container_name: jingjie-engine
     restart: unless-stopped
@@ -54,10 +54,11 @@ services:
       start_period: 25s
 
   server:
-    image: ${SERVER_IMAGE:-ccr.ccs.tencentyun.com/jingjie/jingjie-server:v1.6.2}
+    image: ${SERVER_IMAGE:-ccr.ccs.tencentyun.com/jingjie/jingjie-server:v1.6.3}
     pull_policy: ${PULL_POLICY:-missing}
     container_name: jingjie-server
     restart: unless-stopped
+    stop_grace_period: 30s
     depends_on:
       suricata:
         condition: service_healthy
@@ -106,7 +107,7 @@ services:
       start_period: 15s
 
   docker-proxy:
-    image: ${SERVER_IMAGE:-ccr.ccs.tencentyun.com/jingjie/jingjie-server:v1.6.2}
+    image: ${SERVER_IMAGE:-ccr.ccs.tencentyun.com/jingjie/jingjie-server:v1.6.3}
     pull_policy: ${PULL_POLICY:-missing}
     container_name: jingjie-docker-proxy
     restart: unless-stopped
@@ -137,7 +138,7 @@ services:
       - updater_proxy_auth:/run/proxy-auth
 
   updater:
-    image: ${SERVER_IMAGE:-ccr.ccs.tencentyun.com/jingjie/jingjie-server:v1.6.2}
+    image: ${SERVER_IMAGE:-ccr.ccs.tencentyun.com/jingjie/jingjie-server:v1.6.3}
     pull_policy: ${PULL_POLICY:-missing}
     container_name: jingjie-updater
     restart: unless-stopped

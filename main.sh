@@ -378,8 +378,13 @@ PYEOF
 stream_gunzip_bounded() {
   local src_gz="$1"
   local max_bytes="${2:-6442450944}"
+  local expected_sha256="${3:-}"
   if [[ ! "${max_bytes}" =~ ^[1-9][0-9]*$ ]]; then
     red "✗ 内部错误：非法解压流上限参数 (${max_bytes})" >&2
+    return 1
+  fi
+  if [[ -n "${expected_sha256}" && ! "${expected_sha256}" =~ ^[0-9a-fA-F]{64}$ ]]; then
+    red "✗ 内部错误：非法 SHA-256 摘要校验参数" >&2
     return 1
   fi
   if [[ -L "${src_gz}" || ! -f "${src_gz}" ]]; then
@@ -387,11 +392,12 @@ stream_gunzip_bounded() {
     return 2
   fi
   if command -v python3 >/dev/null 2>&1; then
-    python3 - "${src_gz}" "${max_bytes}" <<'PYEOF'
-import gzip, os, stat, sys
+    python3 - "${src_gz}" "${max_bytes}" "${expected_sha256}" <<'PYEOF'
+import gzip, hashlib, hmac, os, stat, sys
 
 src_path = sys.argv[1]
 max_bytes = int(sys.argv[2])
+expected_sha = sys.argv[3].strip().lower()
 rflags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_CLOEXEC", 0)
 fd = -1
 try:
@@ -405,6 +411,17 @@ try:
     chunk_size = 1024 * 1024
     with os.fdopen(fd, "rb") as fobj:
         fd = -1
+        if expected_sha:
+            h = hashlib.sha256()
+            while True:
+                blk = fobj.read(chunk_size)
+                if not blk:
+                    break
+                h.update(blk)
+            if not hmac.compare_digest(h.hexdigest().lower(), expected_sha):
+                sys.stderr.write("✗ 安全拦截：离线镜像归档在加载前校验 SHA-256 失配（疑似被替换篡改），已中止导入！\n")
+                sys.exit(5)
+            fobj.seek(0)
         with gzip.GzipFile(fileobj=fobj, mode="rb") as gz:
             while True:
                 to_read = min(chunk_size, max_bytes - total + 1)
@@ -961,11 +978,11 @@ wait_containers_healthy() {
 fetch_latest_cloud_release() {
   local url="${CLOUD_URL%/}/api/v1/public/releases/latest"
   local raw
-  local curl_proto_args=(--proto '=https' --proto-redir '=https')
+  local curl_proto_args=(--proto '=https' --proto-redir '=https' --tlsv1.2 --max-redirs 0)
   if [[ "${url}" =~ ^http:// ]]; then
-    curl_proto_args=(--proto '=http,https' --proto-redir '=http,https')
+    curl_proto_args=(--proto '=http,https' --max-redirs 0)
   fi
-  raw="$(curl -fsSL "${curl_proto_args[@]}" --connect-timeout 8 --max-time 20 --max-filesize 262144 "${url}")" || return 1
+  raw="$(curl -fsS "${curl_proto_args[@]}" --connect-timeout 8 --max-time 20 --max-filesize 262144 "${url}" | head -c 262145)" || return 1
   python3 - <<'PYEOF' 3<<< "${raw}"
 import base64, hashlib, json, os, re, sys
 
@@ -2070,6 +2087,7 @@ PYEOF
         amber "⚠ 未检测到 SHA256SUMS.sig（已通过 JINGJIE_REQUIRE_PKG_SIG=0 显式启用历史无签旧包兼容模式，请确认交付包来源可信）"
       fi
       local sums_count=0 sums_has_tgz=0 sums_has_tar=0 sum_line sum_hash sum_fname i
+      local images_tgz_expected_sha="" images_tar_expected_sha=""
       local sums_names=() sums_hashes=()
       local sums_line_re='^[0-9a-fA-F]{64} [ *][A-Za-z0-9][A-Za-z0-9._-]*$'
       while IFS= read -r sum_line || [[ -n "${sum_line}" ]]; do
@@ -2099,8 +2117,10 @@ PYEOF
         fi
         if [[ "${sum_fname}" == "images.tar.gz" ]]; then
           sums_has_tgz=1
+          images_tgz_expected_sha="${sum_hash}"
         elif [[ "${sum_fname}" == "images.tar" ]]; then
           sums_has_tar=1
+          images_tar_expected_sha="${sum_hash}"
         fi
         sums_count=$((sums_count + 1))
       done < "${UNPACK_DIR}/SHA256SUMS"
@@ -2135,15 +2155,74 @@ PYEOF
     fi
     local LOAD_OUT=""
     if [[ -f "${UNPACK_DIR}/images.tar.gz" ]]; then
-      LOAD_OUT="$(stream_gunzip_bounded "${UNPACK_DIR}/images.tar.gz" | docker load | tee /dev/stderr)"
+      LOAD_OUT="$(stream_gunzip_bounded "${UNPACK_DIR}/images.tar.gz" 6442450944 "${images_tgz_expected_sha:-}" | docker load | tee /dev/stderr)"
     elif [[ -f "${UNPACK_DIR}/images.tar" ]]; then
-      local raw_tar_sz
-      raw_tar_sz="$(wc -c < "${UNPACK_DIR}/images.tar" | tr -d '[:space:]')"
-      if [[ ! "${raw_tar_sz}" =~ ^[0-9]+$ ]] || (( 10#${raw_tar_sz} > 6442450944 )); then
-        red "✗ 安全拦截：离线镜像归档 images.tar 超出 6 GiB 安全上限，已中止导入！"
-        exit 1
+      if command -v python3 >/dev/null 2>&1; then
+        LOAD_OUT="$(python3 - "${UNPACK_DIR}/images.tar" 6442450944 "${images_tar_expected_sha:-}" <<'PYEOF' | docker load | tee /dev/stderr
+import hashlib, hmac, os, stat, sys
+
+src_path = sys.argv[1]
+max_bytes = int(sys.argv[2])
+expected_sha = sys.argv[3].strip().lower()
+rflags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_CLOEXEC", 0)
+fd = -1
+try:
+    fd = os.open(src_path, rflags)
+    st = os.fstat(fd)
+    if not stat.S_ISREG(st.st_mode):
+        sys.stderr.write("✗ 安全拦截：离线镜像归档不是普通文件，拒绝加载！\n")
+        sys.exit(2)
+    if st.st_size > max_bytes:
+        sys.stderr.write(f"✗ 安全拦截：离线镜像归档 images.tar 超出 6 GiB 安全上限（>{max_bytes} 字节），已中止导入！\n")
+        sys.exit(3)
+    out = sys.stdout.buffer
+    total = 0
+    chunk_size = 1024 * 1024
+    with os.fdopen(fd, "rb") as fobj:
+        fd = -1
+        if expected_sha:
+            h = hashlib.sha256()
+            while True:
+                blk = fobj.read(chunk_size)
+                if not blk:
+                    break
+                h.update(blk)
+            if not hmac.compare_digest(h.hexdigest().lower(), expected_sha):
+                sys.stderr.write("✗ 安全拦截：离线镜像归档 images.tar 在加载前校验 SHA-256 失配（疑似被替换篡改），已中止导入！\n")
+                sys.exit(5)
+            fobj.seek(0)
+        while True:
+            to_read = min(chunk_size, max_bytes - total + 1)
+            buf = fobj.read(to_read)
+            if not buf:
+                break
+            total += len(buf)
+            if total > max_bytes:
+                sys.stderr.write(f"✗ 安全拦截：离线镜像归档 images.tar 超出 6 GiB 安全上限（>{max_bytes} 字节），已中止导入！\n")
+                sys.exit(3)
+            out.write(buf)
+    out.flush()
+except BrokenPipeError:
+    sys.exit(4)
+except SystemExit:
+    raise
+except Exception as exc:
+    sys.stderr.write(f"✗ 离线镜像归档读取失败：{exc}\n")
+    sys.exit(1)
+finally:
+    if fd >= 0:
+        os.close(fd)
+PYEOF
+)"
+      else
+        local raw_tar_sz
+        raw_tar_sz="$(wc -c < "${UNPACK_DIR}/images.tar" | tr -d '[:space:]')"
+        if [[ ! "${raw_tar_sz}" =~ ^[0-9]+$ ]] || (( 10#${raw_tar_sz} > 6442450944 )); then
+          red "✗ 安全拦截：离线镜像归档 images.tar 超出 6 GiB 安全上限，已中止导入！"
+          exit 1
+        fi
+        LOAD_OUT="$(docker load -i "${UNPACK_DIR}/images.tar" | tee /dev/stderr)"
       fi
-      LOAD_OUT="$(docker load -i "${UNPACK_DIR}/images.tar" | tee /dev/stderr)"
     else
       red "✗ 解压目录中未找到 images.tar.gz 或 images.tar"
       exit 1
