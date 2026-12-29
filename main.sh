@@ -447,6 +447,21 @@ finally:
 PYEOF
     return $?
   elif dd if=/dev/zero bs=1 count=1 iflag=fullblock >/dev/null 2>&1; then
+    if [[ -n "${expected_sha256}" ]]; then
+      local actual_sha=""
+      if command -v sha256sum >/dev/null 2>&1; then
+        actual_sha="$(sha256sum -- "${src_gz}" | awk '{print tolower($1)}')"
+      elif command -v shasum >/dev/null 2>&1; then
+        actual_sha="$(shasum -a 256 -- "${src_gz}" | awk '{print tolower($1)}')"
+      else
+        red "✗ 宿主机缺少 sha256sum / shasum，无法复核离线镜像摘要！" >&2
+        return 1
+      fi
+      if [[ -L "${src_gz}" || ! -f "${src_gz}" || "${actual_sha}" != "$(printf '%s' "${expected_sha256}" | tr '[:upper:]' '[:lower:]')" ]]; then
+        red "✗ 安全拦截：离线镜像归档在加载前校验 SHA-256 失配（疑似被替换篡改），已中止导入！" >&2
+        return 5
+      fi
+    fi
     local blk_size=1048576
     local full_blocks=$(( max_bytes / blk_size ))
     local rem_bytes=$(( max_bytes % blk_size ))
@@ -466,6 +481,21 @@ PYEOF
     }
     return $?
   elif printf 'ab' | head -c 1 >/dev/null 2>&1; then
+    if [[ -n "${expected_sha256}" ]]; then
+      local actual_sha=""
+      if command -v sha256sum >/dev/null 2>&1; then
+        actual_sha="$(sha256sum -- "${src_gz}" | awk '{print tolower($1)}')"
+      elif command -v shasum >/dev/null 2>&1; then
+        actual_sha="$(shasum -a 256 -- "${src_gz}" | awk '{print tolower($1)}')"
+      else
+        red "✗ 宿主机缺少 sha256sum / shasum，无法复核离线镜像摘要！" >&2
+        return 1
+      fi
+      if [[ -L "${src_gz}" || ! -f "${src_gz}" || "${actual_sha}" != "$(printf '%s' "${expected_sha256}" | tr '[:upper:]' '[:lower:]')" ]]; then
+        red "✗ 安全拦截：离线镜像归档在加载前校验 SHA-256 失配（疑似被替换篡改），已中止导入！" >&2
+        return 5
+      fi
+    fi
     local probe_limit=$(( max_bytes + 1 ))
     local probed_bytes
     probed_bytes="$( (gzip -dc -- "${src_gz}" 2>/dev/null || true) | head -c "${probe_limit}" | wc -c | tr -d '[:space:]' )"
@@ -2215,6 +2245,21 @@ finally:
 PYEOF
 )"
       else
+        if [[ -n "${images_tar_expected_sha:-}" ]]; then
+          local actual_tar_sha=""
+          if command -v sha256sum >/dev/null 2>&1; then
+            actual_tar_sha="$(sha256sum -- "${UNPACK_DIR}/images.tar" | awk '{print tolower($1)}')"
+          elif command -v shasum >/dev/null 2>&1; then
+            actual_tar_sha="$(shasum -a 256 -- "${UNPACK_DIR}/images.tar" | awk '{print tolower($1)}')"
+          else
+            red "✗ 宿主机缺少 sha256sum / shasum，无法复核离线镜像归档 images.tar 摘要！"
+            exit 1
+          fi
+          if [[ -L "${UNPACK_DIR}/images.tar" || ! -f "${UNPACK_DIR}/images.tar" || "${actual_tar_sha}" != "$(printf '%s' "${images_tar_expected_sha}" | tr '[:upper:]' '[:lower:]')" ]]; then
+            red "✗ 安全拦截：离线镜像归档 images.tar 在加载前校验 SHA-256 失配（疑似被替换篡改），已中止导入！"
+            exit 1
+          fi
+        fi
         local raw_tar_sz
         raw_tar_sz="$(wc -c < "${UNPACK_DIR}/images.tar" | tr -d '[:space:]')"
         if [[ ! "${raw_tar_sz}" =~ ^[0-9]+$ ]] || (( 10#${raw_tar_sz} > 6442450944 )); then
